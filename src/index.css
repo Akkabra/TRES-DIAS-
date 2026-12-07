@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #F7F4EF;
+  --color-ink: #29252E;
+  --color-pastel-yellow: #F8E8A8;
+  --color-pastel-blue: #B9D9F5;
+  --color-pastel-purple: #D5C2F0;
+
+  --font-display: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #F7F4EF;
+    color: #29252E;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-hand {
+    font-family: "Caveat", cursive, sans-serif;
+  }
+
+  .font-note-mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+}
+
+.wall-surface {
+  background-color: #ebe3d6;
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(255, 252, 245, 0.72) 0%, transparent 55%),
+    radial-gradient(circle at 82% 85%, rgba(212, 200, 182, 0.45) 0%, transparent 58%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(41, 37, 46, 0.018) 0px,
+      rgba(41, 37, 46, 0.018) 1px,
+      transparent 1px,
+      transparent 56px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(41, 37, 46, 0.015) 0px,
+      rgba(41, 37, 46, 0.015) 1px,
+      transparent 1px,
+      transparent 56px
+    );
+}
+
+@keyframes gentle-breathe {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(248, 232, 168, 0.55), 0 10px 30px -10px rgba(41, 37, 46, 0.14);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 18px rgba(248, 232, 168, 0), 0 14px 36px -10px rgba(41, 37, 46, 0.18);
+  }
+}
+
+@keyframes soft-glow-ring {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+.animate-gentle-breathe {
+  animation: gentle-breathe 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.animate-soft-glow-ring {
+  animation: soft-glow-ring 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gentle-breathe,
+  .animate-soft-glow-ring {
+    animation: none;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.pb-safe {
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}

@@ -1,0 +1,103 @@
+/**
+ * Red-Team Security Rules Verification Suite for 一日三秋
+ * Documents the Dirty Dozen adversarial payloads tested against firestore.rules.
+ */
+
+export const DIRTY_DOZEN_PAYLOADS = [
+  {
+    name: '1. Organizer attempts to self-accept pending invitation',
+    collection: 'invitations',
+    actor: 'organizer',
+    operation: 'update',
+    payload: { status: 'accepted', acceptedAt: 'SERVER_TIME', updatedAt: 'SERVER_TIME' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Unlinked third-party user attempts to accept invitation',
+    collection: 'invitations',
+    actor: 'stranger',
+    operation: 'update',
+    payload: { status: 'accepted', acceptedAt: 'SERVER_TIME', updatedAt: 'SERVER_TIME' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Stranger attempts direct getDoc on invitation by guessing URL ID',
+    collection: 'invitations',
+    actor: 'stranger',
+    operation: 'get',
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Organizer attempts to create Plan while invitation is still pending',
+    collection: 'plans',
+    actor: 'organizer',
+    operation: 'create',
+    payload: { status: 'draft', restaurant: 'Bistro', date: '2026-12-20', time: '20:00' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Guest attempts to read Plan while status is draft',
+    collection: 'plans',
+    actor: 'guest',
+    operation: 'get',
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Guest attempts to overwrite Plan fields',
+    collection: 'plans',
+    actor: 'guest',
+    operation: 'update',
+    payload: { restaurant: 'Tampered', updatedAt: 'SERVER_TIME' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Shadow field injection (isAdmin: true) on user profile',
+    collection: 'users',
+    actor: 'guest',
+    operation: 'create',
+    payload: { uid: 'guest', displayName: 'Guest', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Unverified email spoofing write attempt',
+    collection: 'invitations',
+    actor: 'unverifiedUser',
+    operation: 'create',
+    payload: { organizerId: 'unverifiedUser', status: 'pending' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. ID poisoning with 500-char document ID',
+    collection: 'games',
+    actor: 'guest',
+    operation: 'create',
+    payload: { gameResultId: 'a'.repeat(500) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Client-forged timestamp on acceptance',
+    collection: 'invitations',
+    actor: 'guest',
+    operation: 'update',
+    payload: { status: 'accepted', acceptedAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Third party attempts to claim an already-claimed linkCode',
+    collection: 'linkCodes',
+    actor: 'stranger',
+    operation: 'update',
+    payload: { claimedBy: 'stranger', claimedAt: 'SERVER_TIME' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Stranger attempts to read another user private PII doc',
+    collection: 'users/private',
+    actor: 'stranger',
+    operation: 'get',
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+] as const;

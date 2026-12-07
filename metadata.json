@@ -1,0 +1,6 @@
+{
+  "name": "一日三秋",
+  "description": "Un espacio privado y minimalista para compartir el tiempo transcurrido, responder a una invitación especial y planear una salida.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

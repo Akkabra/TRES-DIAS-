@@ -1,0 +1,464 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'activeInvitationId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'activeInvitationId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (data.activeInvitationId == null || isValidId(data.activeInvitationId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data) {
+      return data.keys().hasAll(['email', 'notificationToken', 'notificationsEnabled', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'notificationToken', 'notificationsEnabled', 'updatedAt'])
+        && (data.email == null || (data.email is string && data.email.size() <= 254))
+        && (data.notificationToken == null || (data.notificationToken is string && data.notificationToken.size() <= 512))
+        && data.notificationsEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLinkCode(data, codeParam) {
+      return data.keys().hasAll(['code', 'invitationId', 'organizerId', 'organizerName', 'claimedBy', 'createdAt', 'claimedAt'])
+        && data.keys().hasOnly(['code', 'invitationId', 'organizerId', 'organizerName', 'claimedBy', 'createdAt', 'claimedAt'])
+        && isValidId(data.code) && data.code == codeParam && data.code.size() >= 6 && data.code.size() <= 32
+        && isValidId(data.invitationId)
+        && isValidId(data.organizerId)
+        && data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 80
+        && (data.claimedBy == null || isValidId(data.claimedBy))
+        && data.createdAt is timestamp
+        && (data.claimedAt == null || data.claimedAt is timestamp);
+    }
+
+    function isValidInvitation(data, invIdParam) {
+      return data.keys().hasAll([
+          'invitationId', 'organizerId', 'organizerName', 'invitedUserId', 'invitedName',
+          'linkCode', 'startTimestamp', 'contextNote', 'status', 'planSent',
+          'acceptedAt', 'declinedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'invitationId', 'organizerId', 'organizerName', 'invitedUserId', 'invitedName',
+          'linkCode', 'startTimestamp', 'contextNote', 'status', 'planSent',
+          'acceptedAt', 'declinedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.invitationId) && data.invitationId == invIdParam
+        && isValidId(data.organizerId)
+        && data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 80
+        && (data.invitedUserId == null || isValidId(data.invitedUserId))
+        && (data.invitedName == null || (data.invitedName is string && data.invitedName.size() >= 1 && data.invitedName.size() <= 80))
+        && isValidId(data.linkCode) && data.linkCode.size() >= 6 && data.linkCode.size() <= 32
+        && data.startTimestamp is timestamp
+        && data.contextNote is string && data.contextNote.size() <= 400
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.planSent is bool
+        && (data.acceptedAt == null || data.acceptedAt is timestamp)
+        && (data.declinedAt == null || data.declinedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlan(data, planIdParam) {
+      return data.keys().hasAll([
+          'planId', 'invitationId', 'organizerId', 'date', 'time',
+          'restaurant', 'address', 'meetingPoint', 'personalMessage',
+          'status', 'createdAt', 'updatedAt', 'sentAt'
+        ])
+        && data.keys().hasOnly([
+          'planId', 'invitationId', 'organizerId', 'date', 'time',
+          'restaurant', 'address', 'meetingPoint', 'personalMessage',
+          'status', 'createdAt', 'updatedAt', 'sentAt'
+        ])
+        && isValidId(data.planId) && data.planId == planIdParam
+        && isValidId(data.invitationId) && data.invitationId == planIdParam
+        && isValidId(data.organizerId)
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 32
+        && data.time is string && data.time.size() >= 3 && data.time.size() <= 16
+        && data.restaurant is string && data.restaurant.size() >= 1 && data.restaurant.size() <= 120
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 200
+        && data.meetingPoint is string && data.meetingPoint.size() >= 1 && data.meetingPoint.size() <= 200
+        && data.personalMessage is string && data.personalMessage.size() >= 1 && data.personalMessage.size() <= 1000
+        && data.status in ['draft', 'sent']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (data.sentAt == null || data.sentAt is timestamp);
+    }
+
+    function isValidNotification(data, notifIdParam) {
+      return data.keys().hasAll([
+          'notificationId', 'invitationId', 'recipientId', 'senderId',
+          'type', 'title', 'body', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'notificationId', 'invitationId', 'recipientId', 'senderId',
+          'type', 'title', 'body', 'read', 'createdAt'
+        ])
+        && isValidId(data.notificationId) && data.notificationId == notifIdParam
+        && isValidId(data.invitationId)
+        && isValidId(data.recipientId)
+        && isValidId(data.senderId)
+        && data.type in ['INVITATION_ACCEPTED', 'LETTER_SENT']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 240
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGameResult(data, gameIdParam) {
+      return data.keys().hasAll(['gameResultId', 'userId', 'invitationId', 'gameName', 'score', 'completedAt'])
+        && data.keys().hasOnly(['gameResultId', 'userId', 'invitationId', 'gameName', 'score', 'completedAt'])
+        && isValidId(data.gameResultId) && data.gameResultId == gameIdParam
+        && isValidId(data.userId) && data.userId == request.auth.uid
+        && isValidId(data.invitationId)
+        && data.gameName in ['atrapa_girasoles', 'haz_florecer']
+        && data.score is int && data.score >= 0 && data.score <= 1000
+        && data.completedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users & Private PII Split
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().activeInvitationId == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeInvitationId', 'updatedAt'])
+        && (
+          incoming().activeInvitationId == existing().activeInvitationId
+          || (
+            incoming().activeInvitationId != null
+            && existsAfter(/databases/$(database)/documents/invitations/$(incoming().activeInvitationId))
+            && (
+              getAfter(/databases/$(database)/documents/invitations/$(incoming().activeInvitationId)).data.organizerId == request.auth.uid
+              || getAfter(/databases/$(database)/documents/invitations/$(incoming().activeInvitationId)).data.invitedUserId == request.auth.uid
+            )
+          )
+        );
+      allow delete: if false;
+
+      match /private/info {
+        allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow list: if false;
+        allow create, update: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidPrivateInfo(incoming())
+          && incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+
+    // 2. Link Codes (Secret Single-Use Pairing Tokens)
+    match /linkCodes/{code} {
+      allow get: if isSignedIn()
+        && isValidId(code)
+        && (
+          resource == null
+          || existing().claimedBy == null
+          || existing().claimedBy == request.auth.uid
+          || existing().organizerId == request.auth.uid
+        );
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(code)
+        && isValidLinkCode(incoming(), code)
+        && incoming().organizerId == request.auth.uid
+        && incoming().claimedBy == null
+        && incoming().claimedAt == null
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.linkCode == code;
+      allow update: if isVerifiedUser()
+        && isValidId(code)
+        && isValidLinkCode(incoming(), code)
+        && existing().claimedBy == null
+        && existing().organizerId != request.auth.uid
+        && incoming().code == existing().code
+        && incoming().invitationId == existing().invitationId
+        && incoming().organizerId == existing().organizerId
+        && incoming().organizerName == existing().organizerName
+        && incoming().createdAt == existing().createdAt
+        && incoming().claimedBy == request.auth.uid
+        && incoming().claimedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['claimedBy', 'claimedAt'])
+        && getAfter(/databases/$(database)/documents/invitations/$(existing().invitationId)).data.invitedUserId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // 3. Invitations (Master Pair State & Shared Counter Timestamp)
+    match /invitations/{invitationId} {
+      allow get: if isSignedIn()
+        && isValidId(invitationId)
+        && (
+          (
+            resource == null
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.activeInvitationId == invitationId
+          )
+          || (
+            resource != null
+            && (existing().organizerId == request.auth.uid || existing().invitedUserId == request.auth.uid)
+          )
+        );
+      allow list: if isSignedIn()
+        && (existing().organizerId == request.auth.uid || existing().invitedUserId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(invitationId)
+        && isValidInvitation(incoming(), invitationId)
+        && incoming().organizerId == request.auth.uid
+        && incoming().invitedUserId == null
+        && incoming().invitedName == null
+        && incoming().status == 'pending'
+        && incoming().planSent == false
+        && incoming().acceptedAt == null
+        && incoming().declinedAt == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/linkCodes/$(incoming().linkCode));
+
+      allow update: if isVerifiedUser()
+        && isValidId(invitationId)
+        && isValidInvitation(incoming(), invitationId)
+        && incoming().invitationId == existing().invitationId
+        && incoming().organizerId == existing().organizerId
+        && incoming().linkCode == existing().linkCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Guest voluntarily accepts link pairing
+          (
+            existing().invitedUserId == null
+            && request.auth.uid != existing().organizerId
+            && incoming().invitedUserId == request.auth.uid
+            && incoming().invitedName != null
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['invitedUserId', 'invitedName', 'updatedAt'])
+            && get(/databases/$(database)/documents/linkCodes/$(existing().linkCode)).data.invitationId == invitationId
+            && get(/databases/$(database)/documents/linkCodes/$(existing().linkCode)).data.claimedBy == null
+            && getAfter(/databases/$(database)/documents/linkCodes/$(existing().linkCode)).data.claimedBy == request.auth.uid
+          )
+          ||
+          // Action B: Guest ONLY accepts or declines pending invitation
+          (
+            existing().invitedUserId == request.auth.uid
+            && request.auth.uid != existing().organizerId
+            && existing().status == 'pending'
+            && incoming().invitedUserId == existing().invitedUserId
+            && (
+              (
+                incoming().status == 'accepted'
+                && incoming().acceptedAt == request.time
+                && incoming().declinedAt == null
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedAt', 'updatedAt'])
+              )
+              ||
+              (
+                incoming().status == 'declined'
+                && incoming().declinedAt == request.time
+                && incoming().acceptedAt == null
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'declinedAt', 'updatedAt'])
+              )
+            )
+          )
+          ||
+          // Action C: Organizer configures counter startTimestamp or context note
+          (
+            existing().organizerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['startTimestamp', 'contextNote', 'updatedAt'])
+          )
+          ||
+          // Action D: Organizer marks final digital letter as sent (requires accepted invitation + sent plan)
+          (
+            existing().organizerId == request.auth.uid
+            && existing().status == 'accepted'
+            && existing().planSent == false
+            && incoming().planSent == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['planSent', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/plans/$(invitationId)).data.status == 'sent'
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 4. Plans & Digital Invitation Letters
+    match /plans/{planId} {
+      allow get: if isSignedIn()
+        && isValidId(planId)
+        && (
+          (
+            resource == null
+            && exists(/databases/$(database)/documents/invitations/$(planId))
+            && get(/databases/$(database)/documents/invitations/$(planId)).data.organizerId == request.auth.uid
+          )
+          || (
+            resource != null
+            && (
+              existing().organizerId == request.auth.uid
+              || (
+                existing().status == 'sent'
+                && existing().sentAt != null
+                && exists(/databases/$(database)/documents/invitations/$(existing().invitationId))
+                && get(/databases/$(database)/documents/invitations/$(existing().invitationId)).data.invitedUserId == request.auth.uid
+              )
+            )
+          )
+        );
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidPlan(incoming(), planId)
+        && incoming().organizerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'draft' && incoming().sentAt == null)
+          ||
+          (
+            incoming().status == 'sent'
+            && incoming().sentAt == request.time
+            && getAfter(/databases/$(database)/documents/invitations/$(planId)).data.planSent == true
+          )
+        )
+        && get(/databases/$(database)/documents/invitations/$(planId)).data.organizerId == request.auth.uid
+        && get(/databases/$(database)/documents/invitations/$(planId)).data.status == 'accepted';
+
+      allow update: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidPlan(incoming(), planId)
+        && existing().organizerId == request.auth.uid
+        && existing().status == 'draft'
+        && incoming().planId == existing().planId
+        && incoming().invitationId == existing().invitationId
+        && incoming().organizerId == existing().organizerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && get(/databases/$(database)/documents/invitations/$(planId)).data.organizerId == request.auth.uid
+        && get(/databases/$(database)/documents/invitations/$(planId)).data.status == 'accepted'
+        && (
+          (
+            incoming().status == 'draft'
+            && incoming().sentAt == null
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'time', 'restaurant', 'address', 'meetingPoint', 'personalMessage', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            incoming().status == 'sent'
+            && incoming().sentAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'time', 'restaurant', 'address', 'meetingPoint', 'personalMessage', 'status', 'sentAt', 'updatedAt'
+            ])
+            && getAfter(/databases/$(database)/documents/invitations/$(planId)).data.planSent == true
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 5. Persistent Notifications
+    match /notifications/{notificationId} {
+      allow get, list: if isSignedIn()
+        && (existing().recipientId == request.auth.uid || existing().senderId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming(), notificationId)
+        && incoming().senderId == request.auth.uid
+        && incoming().recipientId != request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && (
+          (
+            incoming().type == 'INVITATION_ACCEPTED'
+            && getAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == incoming().recipientId
+            && getAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.status == 'accepted'
+          )
+          ||
+          (
+            incoming().type == 'LETTER_SENT'
+            && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == request.auth.uid
+            && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == incoming().recipientId
+            && getAfter(/databases/$(database)/documents/plans/$(incoming().invitationId)).data.status == 'sent'
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming(), notificationId)
+        && existing().recipientId == request.auth.uid
+        && existing().read == false
+        && incoming().read == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+
+      allow delete: if false;
+    }
+
+    // 6. Mini-Game Results
+    match /games/{gameResultId} {
+      allow get, list: if isSignedIn()
+        && (
+          existing().userId == request.auth.uid
+          || (
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.activeInvitationId == existing().invitationId
+          )
+        );
+      allow create: if isVerifiedUser()
+        && isValidId(gameResultId)
+        && isValidGameResult(incoming(), gameResultId)
+        && incoming().completedAt == request.time
+        && (
+          get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == request.auth.uid
+          || get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == request.auth.uid
+        );
+      allow update, delete: if false;
+    }
+  }
+}
