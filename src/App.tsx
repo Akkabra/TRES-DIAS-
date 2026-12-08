@@ -11,6 +11,7 @@ import { DistractionsPage } from './pages/DistractionsPage';
 import { HomePage } from './pages/HomePage';
 import { PairingPage } from './pages/PairingPage';
 import { WallPage } from './pages/WallPage';
+import { markDateCompleted } from './services/invitationService';
 import type { NavTab } from './types';
 
 function readInitialCodeFromUrl(): string | null {
@@ -31,10 +32,13 @@ function AppContent() {
     syncError,
     latestAlert,
     dismissAlert,
+    latestWallAlert,
+    dismissWallAlert,
   } = useInvitationSync(authReady, user);
 
   const [pendingCode, setPendingCode] = useState<string | null>(() => readInitialCodeFromUrl());
   const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [markingCompleted, setMarkingCompleted] = useState(false);
 
   useEffect(() => {
     if (!role || !invitation) return;
@@ -65,6 +69,7 @@ function AppContent() {
         onSignIn={signInWithGoogle}
         signingIn={signingIn}
         authError={authError}
+        pendingCode={pendingCode}
       />
     );
   }
@@ -78,9 +83,9 @@ function AppContent() {
       <div className="min-h-dvh bg-[#F7F4EF] flex items-center justify-center p-6">
         <div className="max-w-sm text-center space-y-4">
           <img
-            src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+            src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
             alt="Girasol"
-            className="w-14 h-14 mx-auto object-contain"
+            className="w-16 h-16 mx-auto object-contain"
           />
           <p className="text-sm text-[#29252E]/80">{syncError}</p>
           <button
@@ -107,6 +112,8 @@ function AppContent() {
       onLogOut={() => void logOut()}
       latestAlert={latestAlert}
       onDismissAlert={dismissAlert}
+      latestWallAlert={latestWallAlert}
+      onDismissWallAlert={dismissWallAlert}
     >
       {!invitation || !role ? (
         <PairingPage
@@ -119,6 +126,7 @@ function AppContent() {
           user={user}
           role={role}
           invitation={invitation}
+          plan={plan}
           onNavigate={setActiveTab}
         />
       ) : activeTab === 'planning' && role === 'organizer' && invitation.status === 'accepted' ? (
@@ -147,6 +155,19 @@ function AppContent() {
             sentAt={plan.sentAt}
             isSent={plan.status === 'sent'}
             isPreview={plan.status === 'draft'}
+            datesCount={invitation.datesCount}
+            dateCompletedAt={invitation.dateCompletedAt}
+            dateReflection={invitation.dateReflection}
+            canMarkDateCompleted={invitation.status === 'accepted' && invitation.planSent}
+            markingCompleted={markingCompleted}
+            onMarkDateCompleted={async () => {
+              setMarkingCompleted(true);
+              try {
+                await markDateCompleted(user, invitation);
+              } finally {
+                setMarkingCompleted(false);
+              }
+            }}
           />
         </div>
       ) : (
@@ -154,6 +175,7 @@ function AppContent() {
           user={user}
           role={role}
           invitation={invitation}
+          plan={plan}
           onNavigate={setActiveTab}
         />
       )}

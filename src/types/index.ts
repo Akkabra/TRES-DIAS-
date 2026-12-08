@@ -6,7 +6,20 @@ export type InvitationStatus = 'pending' | 'accepted' | 'declined';
 
 export type PlanStatus = 'draft' | 'sent';
 
-export type GameName = 'atrapa_girasoles' | 'haz_florecer';
+export type GameName =
+  | 'atrapa_girasoles'
+  | 'haz_florecer'
+  | 'riega_jardin'
+  | 'mariposas_viajeras'
+  | 'camino_del_sol'
+  | 'recuerdos_girasol';
+
+export type ActiveGameName =
+  | 'atrapa_girasoles'
+  | 'riega_jardin'
+  | 'mariposas_viajeras'
+  | 'camino_del_sol'
+  | 'recuerdos_girasol';
 
 export type NavTab = 'home' | 'planning' | 'letter' | 'distractions' | 'wall';
 
@@ -48,6 +61,10 @@ export interface Invitation {
   planSent: boolean;
   acceptedAt: Timestamp | null;
   declinedAt: Timestamp | null;
+  dateCompletedAt?: Timestamp | null;
+  dateReflection?: string;
+  datesCount?: number;
+  archived?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -82,7 +99,7 @@ export interface NotificationEvent {
   invitationId: string;
   recipientId: string;
   senderId: string;
-  type: 'INVITATION_ACCEPTED' | 'LETTER_SENT';
+  type: 'INVITATION_ACCEPTED' | 'LETTER_SENT' | 'WALL_NOTE_ADDED' | 'DATE_COMPLETED';
   title: string;
   body: string;
   read: boolean;
@@ -104,6 +121,10 @@ export interface PlayerGameStats {
   totalPoints: number;
   atrapaPoints: number;
   florecerPoints: number;
+  riegaPoints?: number;
+  mariposasPoints?: number;
+  caminoPoints?: number;
+  recuerdosPoints?: number;
   bestCatch: number;
   catchRounds: number;
   bloomsCount: number;

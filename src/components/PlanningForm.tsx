@@ -165,17 +165,31 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
 
   return (
     <section className="max-w-lg mx-auto py-2">
-      <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.18em] text-[#29252E]/50 mb-1">
-          Planificación desbloqueada
-        </p>
-        <h1 className="font-editorial text-3xl font-semibold text-[#29252E]">
-          Organizar nuestra salida
-        </h1>
-        <p className="mt-1.5 text-sm text-[#29252E]/65">
-          Completa los detalles para generar la carta digital que recibirá{' '}
-          {invitation.invitedName || 'tu invitada'}.
-        </p>
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-[0.18em] text-[#29252E]/50 mb-1">
+            Planificación desbloqueada
+          </p>
+          <h1 className="font-editorial text-3xl font-semibold text-[#29252E]">
+            Organizar nuestra salida
+          </h1>
+          <p className="mt-1.5 text-sm text-[#29252E]/65">
+            Completa los detalles para generar la carta digital que recibirá{' '}
+            {invitation.invitedName || 'tu invitada'}.
+          </p>
+        </div>
+        {existingPlan && (
+          <button
+            type="button"
+            onClick={() => {
+              setValues(EMPTY_VALUES);
+              setValidationError(null);
+            }}
+            className="text-xs text-[#29252E]/60 hover:text-[#29252E] underline underline-offset-4 py-1 shrink-0"
+          >
+            Limpiar campos
+          </button>
+        )}
       </div>
 
       <form onSubmit={(e) => void handleGeneratePreview(e)} className="space-y-4">

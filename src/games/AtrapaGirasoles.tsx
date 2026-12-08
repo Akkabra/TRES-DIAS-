@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { saveGameResult } from '../services/invitationService';
-import { playBloomChord, playSoftNote } from './soundEffects';
+import { playBloomChord, playSoftNote, triggerHaptic } from './soundEffects';
 
 interface AtrapaGirasolesProps {
   user: User;
@@ -495,6 +495,7 @@ export const AtrapaGirasoles: React.FC<AtrapaGirasolesProps> = ({
           setScore(scoreRef.current);
           onPendingPointsChange?.(scoreRef.current);
           playSoftNote(659.25 + (scoreRef.current % 5) * 45, 0.11);
+          triggerHaptic(18);
           spawnCatchFeedback(nextPotX, potTopY + 4);
           continue;
         }

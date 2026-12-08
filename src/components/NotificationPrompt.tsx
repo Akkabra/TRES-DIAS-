@@ -230,30 +230,55 @@ interface NotificationToastProps {
   onDismiss: () => void;
 }
 
+const TOAST_AUTO_DISMISS_MS = 5000;
+
 export const NotificationToast: React.FC<NotificationToastProps> = ({ alert, onDismiss }) => {
+  const alertId = alert?.notificationId ?? null;
+
+  useEffect(() => {
+    if (!alertId) return;
+    const timer = window.setTimeout(() => {
+      onDismiss();
+    }, TOAST_AUTO_DISMISS_MS);
+    return () => window.clearTimeout(timer);
+  }, [alertId, onDismiss]);
+
   return (
     <AnimatePresence>
       {alert && (
         <motion.div
           key={alert.notificationId}
-          initial={{ opacity: 0, y: -16, scale: 0.97 }}
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0, y: -32, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -12, scale: 0.97 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, y: -24, scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 28, mass: 0.85 }}
           className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md"
         >
-          <div className="rounded-3xl bg-[#F7F4EF] border border-[#29252E]/15 shadow-lg px-5 py-4 flex items-center gap-4">
-            <img
-              src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
-              alt="Girasol"
-              className="w-10 h-10 object-contain shrink-0"
-            />
+          <div className="relative overflow-hidden rounded-3xl bg-[#F7F4EF]/98 backdrop-blur-md border border-[#29252E]/15 shadow-[0_18px_38px_-12px_rgba(41,37,46,0.28)] px-4 sm:px-5 py-3.5 sm:py-4 flex items-center gap-3.5 sm:gap-4">
+            <motion.div
+              initial={{ scale: 0.75, rotate: -14 }}
+              animate={{ scale: [1, 1.1, 1], rotate: [0, -8, 8, -4, 0] }}
+              transition={{ duration: 0.65, ease: 'easeOut' }}
+              className="w-10 h-10 rounded-2xl bg-[#F8E8A8]/70 border border-[#E4CE7B]/60 flex items-center justify-center shrink-0"
+            >
+              <img
+                src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
+                alt="Girasol"
+                className="w-8 h-8 object-contain"
+              />
+            </motion.div>
+
             <div className="flex-1 min-w-0">
-              <p className="text-xs text-[#29252E]/60 font-medium">{alert.title}</p>
-              <p className="font-editorial text-lg font-semibold text-[#29252E] leading-snug">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#29252E]/55 font-semibold truncate">
+                {alert.title}
+              </p>
+              <p className="font-editorial text-lg font-semibold text-[#29252E] leading-snug break-words">
                 {alert.body}
               </p>
             </div>
+
             <button
               type="button"
               onClick={onDismiss}
@@ -262,6 +287,14 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ alert, onD
             >
               <X className="w-4 h-4" />
             </button>
+
+            <motion.div
+              aria-hidden="true"
+              initial={{ scaleX: 1 }}
+              animate={{ scaleX: 0 }}
+              transition={{ duration: TOAST_AUTO_DISMISS_MS / 1000, ease: 'linear' }}
+              className="absolute bottom-0 left-0 right-0 h-[3px] origin-left bg-[#E2B74B]/75"
+            />
           </div>
         </motion.div>
       )}

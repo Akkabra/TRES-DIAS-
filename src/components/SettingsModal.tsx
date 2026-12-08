@@ -4,19 +4,35 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   BellOff,
+  CalendarHeart,
   Check,
+  CheckCircle2,
   Copy,
   Link2,
   LogOut,
   Smartphone,
+  Unlink2,
   UserRound,
+  Vibrate,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { isSoundEnabled, playSoftNote, setSoundEnabled } from '../games/soundEffects';
+import {
+  isHapticsEnabled,
+  isSoundEnabled,
+  playSoftNote,
+  setHapticsEnabled,
+  setSoundEnabled,
+  triggerHaptic,
+} from '../games/soundEffects';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { updateUserDisplayName } from '../services/invitationService';
+import {
+  markDateCompleted,
+  startNextOutingCycle,
+  unlinkFromInvitation,
+  updateUserDisplayName,
+} from '../services/invitationService';
 import {
   getBrowserNotificationStatus,
   isRunningInIframe,
@@ -24,7 +40,7 @@ import {
   subscribeNotificationPermissionChange,
   type NotificationSupportStatus,
 } from '../services/notificationsService';
-import type { AppRole, Invitation, UserProfile } from '../types';
+import type { AppRole, Invitation, NavTab, Plan, UserProfile } from '../types';
 import { MobileInstallGuideModal } from './PWAInstallButton';
 
 interface SettingsModalProps {
@@ -34,6 +50,8 @@ interface SettingsModalProps {
   profile: UserProfile | null;
   role: AppRole | null;
   invitation: Invitation | null;
+  plan?: Plan | null;
+  onNavigate?: (tab: NavTab) => void;
   onLogOut: () => void;
 }
 
@@ -44,6 +62,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   profile,
   role,
   invitation,
+  plan = null,
+  onNavigate,
   onLogOut,
 }) => {
   const [nameInput, setNameInput] = useState(profile?.displayName || user.displayName || '');
@@ -56,9 +76,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [requestingNotif, setRequestingNotif] = useState(false);
 
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [hapticsOn, setHapticsOn] = useState<boolean>(() => isHapticsEnabled());
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedInviteLink, setCopiedInviteLink] = useState(false);
+
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [unlinking, setUnlinking] = useState(false);
+  const [cycleBusy, setCycleBusy] = useState(false);
+  const [linkActionError, setLinkActionError] = useState<string | null>(null);
+
   const { isInstallable, isInstalled, isInstalling, install } = usePWAInstall();
   const inIframe = isRunningInIframe();
 
@@ -67,7 +95,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setNameInput(profile?.displayName || user.displayName || '');
       setNameFeedback(null);
       setSoundOn(isSoundEnabled());
+      setHapticsOn(isHapticsEnabled());
       setNotifStatus(getBrowserNotificationStatus());
+      setConfirmUnlink(false);
+      setLinkActionError(null);
     }
   }, [open, profile?.displayName, user.displayName]);
 
@@ -103,6 +134,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const handleToggleHaptics = () => {
+    const next = !hapticsOn;
+    setHapticsOn(next);
+    setHapticsEnabled(next);
+    if (next) {
+      triggerHaptic(22);
+    }
+  };
+
   const handleEnableNotifications = async () => {
     setRequestingNotif(true);
     try {
@@ -132,13 +172,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         : null;
 
   const isPaired = Boolean(invitation && invitation.invitedUserId);
+  const completedCount = invitation?.datesCount ?? 0;
+
   const invitationStatusLabel = !invitation
     ? 'Sin vínculo activo'
-    : invitation.status === 'accepted'
-      ? 'Invitación aceptada'
-      : invitation.status === 'declined'
-        ? 'Invitación declinada'
-        : 'Pendiente de respuesta';
+    : invitation.archived
+      ? 'Espacio desvinculado'
+      : invitation.dateCompletedAt
+        ? 'Cita realizada'
+        : invitation.status === 'accepted'
+          ? 'Invitación aceptada'
+          : invitation.status === 'declined'
+            ? 'Invitación declinada'
+            : 'Pendiente de respuesta';
+
+  const inviteShareUrl =
+    invitation?.linkCode && typeof window !== 'undefined'
+      ? `${window.location.origin}/?code=${encodeURIComponent(invitation.linkCode)}`
+      : '';
 
   const handleCopyLinkCode = async () => {
     if (!invitation?.linkCode) return;
@@ -148,6 +199,66 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       window.setTimeout(() => setCopiedCode(false), 2000);
     } catch {
       // Clipboard fallback ignored
+    }
+  };
+
+  const handleCopyInviteUrl = async () => {
+    if (!inviteShareUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteShareUrl);
+      setCopiedInviteLink(true);
+      window.setTimeout(() => setCopiedInviteLink(false), 2000);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
+  const handleMarkDateDone = async () => {
+    if (!invitation) return;
+    setCycleBusy(true);
+    setLinkActionError(null);
+    try {
+      await markDateCompleted(user, invitation);
+    } catch (err) {
+      setLinkActionError(
+        err instanceof Error ? err.message : 'No se pudo actualizar el estado de la cita.'
+      );
+    } finally {
+      setCycleBusy(false);
+    }
+  };
+
+  const handlePlanNextDate = async () => {
+    if (!invitation) return;
+    setCycleBusy(true);
+    setLinkActionError(null);
+    try {
+      await startNextOutingCycle(invitation, plan);
+      onClose();
+      onNavigate?.('planning');
+    } catch (err) {
+      setLinkActionError(
+        err instanceof Error ? err.message : 'No se pudo iniciar la siguiente cita.'
+      );
+    } finally {
+      setCycleBusy(false);
+    }
+  };
+
+  const handleUnlink = async () => {
+    if (!invitation || !role) return;
+    setUnlinking(true);
+    setLinkActionError(null);
+    try {
+      await unlinkFromInvitation(user, invitation, role);
+      setConfirmUnlink(false);
+      onClose();
+    } catch (err) {
+      setLinkActionError(
+        err instanceof Error ? err.message : 'No se pudo desvincular este espacio.'
+      );
+    } finally {
+      setUnlinking(false);
     }
   };
 
@@ -178,7 +289,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Configuración
                   </h2>
                   <p className="text-xs text-[#29252E]/55">
-                    Preferencias de tu perfil y dispositivo
+                    Preferencias de tu perfil, vínculo y dispositivo
                   </p>
                 </div>
                 <button
@@ -227,7 +338,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </div>
 
-                {/* 2. Estado del vínculo compartido */}
+                {/* 2. Estado del vínculo compartido + Gestión de cita + Desvincular */}
                 <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
                     <Link2 className="w-3.5 h-3.5" />
@@ -244,7 +355,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[#29252E]/60">Estado de conexión</span>
                         <span className="font-semibold text-[#29252E]">
-                          {isPaired ? 'Vinculados' : 'Esperando a tu invitada'}
+                          {invitation.archived
+                            ? 'Archivado'
+                            : isPaired
+                              ? 'Vinculados'
+                              : 'Esperando a tu invitada'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
@@ -260,33 +375,139 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#29252E]/60">Invitación</span>
+                        <span className="text-[#29252E]/60">Cita actual</span>
                         <span className="font-medium text-[#29252E]">
                           {invitationStatusLabel}
-                          {invitation.planSent ? ' · Carta enviada' : ''}
+                          {invitation.planSent && !invitation.dateCompletedAt ? ' · Carta enviada' : ''}
                         </span>
                       </div>
+                      {completedCount > 0 && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#29252E]/60">Salidas vividas</span>
+                          <span className="font-semibold text-[#29252E] tabular-nums">
+                            {completedCount}
+                          </span>
+                        </div>
+                      )}
 
                       {!isPaired && role === 'organizer' && (
-                        <div className="pt-2 border-t border-[#29252E]/8 flex items-center justify-between gap-2">
-                          <span className="font-mono tracking-widest text-[#29252E] font-semibold">
-                            {invitation.linkCode}
-                          </span>
+                        <div className="pt-2.5 border-t border-[#29252E]/8 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono tracking-widest text-[#29252E] font-semibold">
+                              {invitation.linkCode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyLinkCode()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8E8A8] text-[#29252E] font-medium hover:brightness-95 transition min-h-[36px]"
+                            >
+                              {copiedCode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedCode ? 'Copiado' : 'Copiar código'}</span>
+                            </button>
+                          </div>
+
                           <button
                             type="button"
-                            onClick={() => void handleCopyLinkCode()}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8E8A8] text-[#29252E] font-medium hover:brightness-95 transition min-h-[32px]"
+                            onClick={() => void handleCopyInviteUrl()}
+                            className="w-full py-2 px-3 rounded-xl border border-[#29252E]/12 bg-[#F7F4EF] hover:bg-white text-[#29252E] font-medium transition inline-flex items-center justify-center gap-1.5 min-h-[38px]"
                           >
-                            {copiedCode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                            <span>{copiedCode ? 'Copiado' : 'Copiar código'}</span>
+                            {copiedInviteLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                            <span>
+                              {copiedInviteLink ? 'Enlace directo copiado' : 'Copiar enlace directo de invitación'}
+                            </span>
                           </button>
                         </div>
                       )}
+
+                      {/* Quick Post-Date Actions */}
+                      {!invitation.archived &&
+                        invitation.status === 'accepted' &&
+                        invitation.planSent &&
+                        !invitation.dateCompletedAt && (
+                          <div className="pt-2.5 border-t border-[#29252E]/8">
+                            <button
+                              type="button"
+                              disabled={cycleBusy}
+                              onClick={() => void handleMarkDateDone()}
+                              className="w-full py-2.5 px-3 rounded-xl bg-[#F8E8A8] hover:brightness-95 text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{cycleBusy ? 'Guardando…' : 'Marcar cita como vivida'}</span>
+                            </button>
+                          </div>
+                        )}
+
+                      {!invitation.archived &&
+                        role === 'organizer' &&
+                        (Boolean(invitation.dateCompletedAt) || invitation.status === 'declined') && (
+                          <div className="pt-2.5 border-t border-[#29252E]/8">
+                            <button
+                              type="button"
+                              disabled={cycleBusy}
+                              onClick={() => void handlePlanNextDate()}
+                              className="w-full py-2.5 px-3 rounded-xl bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
+                            >
+                              <CalendarHeart className="w-3.5 h-3.5" />
+                              <span>
+                                {cycleBusy ? 'Abriendo…' : 'Planear siguiente cita'}
+                              </span>
+                            </button>
+                          </div>
+                        )}
+
+                      {linkActionError && (
+                        <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                          {linkActionError}
+                        </p>
+                      )}
+
+                      {/* Unlink action with safe inline confirmation */}
+                      <div className="pt-2.5 border-t border-[#29252E]/8">
+                        {!confirmUnlink ? (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmUnlink(true)}
+                            className="w-full py-2 px-3 rounded-xl border border-rose-200/80 bg-rose-50/60 hover:bg-rose-50 text-rose-700 font-medium transition inline-flex items-center justify-center gap-1.5 min-h-[40px]"
+                          >
+                            <Unlink2 className="w-3.5 h-3.5" />
+                            <span>Desvincular espacio</span>
+                          </button>
+                        ) : (
+                          <div className="rounded-xl bg-rose-50/80 border border-rose-200 p-3 space-y-2.5">
+                            <p className="font-semibold text-rose-900">
+                              ¿Seguro que deseas desvincular este espacio?
+                            </p>
+                            <p className="text-[11px] text-rose-800/80 leading-relaxed">
+                              {role === 'organizer'
+                                ? 'Se cerrará este vínculo y volverás a la pantalla inicial para crear o unirte a uno nuevo.'
+                                : 'Saldrás de este vínculo y volverás a la pantalla inicial para ingresar otro código o crear uno propio.'}
+                            </p>
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={unlinking}
+                                onClick={() => setConfirmUnlink(false)}
+                                className="flex-1 py-2 px-3 rounded-xl bg-white border border-[#29252E]/12 text-[#29252E] font-medium min-h-[38px]"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={unlinking}
+                                onClick={() => void handleUnlink()}
+                                className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold min-h-[38px] disabled:opacity-60"
+                              >
+                                {unlinking ? 'Desvinculando…' : 'Confirmar'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {/* 2. Notificaciones y Sonido */}
+                {/* 3. Preferencias: Sonidos, Vibración, Notificaciones */}
                 <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
                   <p className="text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
                     Preferencias
@@ -312,13 +533,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={handleToggleSound}
                       aria-pressed={soundOn}
-                      className={`px-3.5 py-2 rounded-full text-xs font-medium transition min-h-[38px] ${
+                      className={`px-3.5 py-2 rounded-full text-xs font-medium transition min-h-[38px] shrink-0 ${
                         soundOn
                           ? 'bg-[#F8E8A8] text-[#29252E]'
                           : 'bg-white/75 border border-[#29252E]/15 text-[#29252E]/65'
                       }`}
                     >
                       {soundOn ? 'Activado' : 'Apagado'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 py-1">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="p-2 rounded-xl bg-white/80 border border-[#29252E]/8">
+                        <Vibrate
+                          className={`w-4 h-4 ${
+                            hapticsOn ? 'text-[#29252E]' : 'text-[#29252E]/45'
+                          }`}
+                        />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-[#29252E]">Vibración táctil</p>
+                        <p className="text-xs text-[#29252E]/55">
+                          {hapticsOn ? 'Respuesta háptica al jugar y recibir avisos' : 'Desactivada'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleHaptics}
+                      aria-pressed={hapticsOn}
+                      className={`px-3.5 py-2 rounded-full text-xs font-medium transition min-h-[38px] shrink-0 ${
+                        hapticsOn
+                          ? 'bg-[#F8E8A8] text-[#29252E]'
+                          : 'bg-white/75 border border-[#29252E]/15 text-[#29252E]/65'
+                      }`}
+                    >
+                      {hapticsOn ? 'Activado' : 'Apagado'}
                     </button>
                   </div>
 
@@ -392,7 +643,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                {/* 3. Descargar para móviles */}
+                {/* 4. Descargar para móviles */}
                 <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
                   <p className="text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
                     Aplicación para móvil
@@ -437,7 +688,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                {/* 4. Sesión */}
+                {/* 5. Sesión */}
                 <div>
                   <button
                     type="button"

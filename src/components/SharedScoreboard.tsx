@@ -132,10 +132,22 @@ export const SharedScoreboard: React.FC<SharedScoreboardProps> = ({
                   </span>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
-                  <span>Haz florecer</span>
+                  <span>Riega el jardín</span>
                   <span className="font-medium text-[#29252E]">
-                    {player.florecerPoints} pts · {player.bloomsCount} {player.bloomsCount === 1 ? 'flor' : 'flores'}
+                    {player.riegaPoints + player.florecerPoints} pts
                   </span>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
+                  <span>Mariposas viajeras</span>
+                  <span className="font-medium text-[#29252E]">{player.mariposasPoints} pts</span>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
+                  <span>El camino del sol</span>
+                  <span className="font-medium text-[#29252E]">{player.caminoPoints} pts</span>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
+                  <span>Recuerdos de girasol</span>
+                  <span className="font-medium text-[#29252E]">{player.recuerdosPoints} pts</span>
                 </div>
               </div>
             </div>

@@ -18,6 +18,7 @@ import {
 import { db } from '../firebase/config';
 import { OperationType, handleFirestoreError } from '../firebase/errorHandler';
 import type {
+  AppRole,
   GameName,
   GameResult,
   Invitation,
@@ -102,21 +103,29 @@ export async function findExistingInvitationForUser(uid: string): Promise<Invita
     const orgQuery = query(
       collection(db, 'invitations'),
       where('organizerId', '==', uid),
-      limit(1)
+      limit(15)
     );
     const orgSnap = await getDocs(orgQuery);
-    if (!orgSnap.empty) {
-      return orgSnap.docs[0].data() as Invitation;
+    const activeOrg = orgSnap.docs
+      .map((d) => d.data() as Invitation)
+      .filter((inv) => !inv.archived)
+      .sort((a, b) => (b.updatedAt?.toMillis() ?? 0) - (a.updatedAt?.toMillis() ?? 0));
+    if (activeOrg.length > 0) {
+      return activeOrg[0];
     }
 
     const guestQuery = query(
       collection(db, 'invitations'),
       where('invitedUserId', '==', uid),
-      limit(1)
+      limit(15)
     );
     const guestSnap = await getDocs(guestQuery);
-    if (!guestSnap.empty) {
-      return guestSnap.docs[0].data() as Invitation;
+    const activeGuest = guestSnap.docs
+      .map((d) => d.data() as Invitation)
+      .filter((inv) => !inv.archived)
+      .sort((a, b) => (b.updatedAt?.toMillis() ?? 0) - (a.updatedAt?.toMillis() ?? 0));
+    if (activeGuest.length > 0) {
+      return activeGuest[0];
     }
 
     return null;
@@ -394,6 +403,140 @@ export async function updateUserDisplayName(uid: string, displayName: string): P
   }
 }
 
+export async function markDateCompleted(
+  user: User,
+  invitation: Invitation
+): Promise<void> {
+  const batch = writeBatch(db);
+  const invRef = doc(db, 'invitations', invitation.invitationId);
+  const nextCount = (invitation.datesCount ?? 0) + 1;
+
+  batch.update(invRef, {
+    dateCompletedAt: serverTimestamp(),
+    datesCount: nextCount,
+    updatedAt: serverTimestamp(),
+  });
+
+  const recipientId =
+    user.uid === invitation.organizerId
+      ? invitation.invitedUserId
+      : invitation.organizerId;
+
+  if (recipientId && recipientId !== user.uid) {
+    const notificationId = `notif_${generateToken(16, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')}`;
+    const notifRef = doc(db, 'notifications', notificationId);
+    const senderName = sanitizeDisplayName(user);
+    batch.set(notifRef, {
+      notificationId,
+      invitationId: invitation.invitationId,
+      recipientId,
+      senderId: user.uid,
+      type: 'DATE_COMPLETED',
+      title: 'Cita realizada',
+      body: sanitizeText(
+        `${senderName} marcó la cita como vivida. Ya pueden guardar un recuerdo o planear la siguiente.`,
+        240
+      ),
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `invitations/${invitation.invitationId}`);
+  }
+}
+
+export async function saveDateReflection(
+  invitationId: string,
+  reflection: string
+): Promise<void> {
+  const invRef = doc(db, 'invitations', invitationId);
+  const safeReflection = sanitizeText(reflection, 240);
+  try {
+    await updateDoc(invRef, {
+      dateReflection: safeReflection,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `invitations/${invitationId}`);
+  }
+}
+
+export async function startNextOutingCycle(
+  invitation: Invitation,
+  existingPlan: Plan | null
+): Promise<void> {
+  const batch = writeBatch(db);
+  const invRef = doc(db, 'invitations', invitation.invitationId);
+
+  batch.update(invRef, {
+    status: 'accepted',
+    planSent: false,
+    dateCompletedAt: null,
+    dateReflection: '',
+    declinedAt: null,
+    updatedAt: serverTimestamp(),
+  });
+
+  if (existingPlan) {
+    const planRef = doc(db, 'plans', invitation.invitationId);
+    batch.update(planRef, {
+      status: 'draft',
+      sentAt: null,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `invitations/${invitation.invitationId}`);
+  }
+}
+
+export async function unlinkFromInvitation(
+  user: User,
+  invitation: Invitation,
+  role: AppRole
+): Promise<void> {
+  const batch = writeBatch(db);
+  const userRef = doc(db, 'users', user.uid);
+  const invRef = doc(db, 'invitations', invitation.invitationId);
+
+  batch.update(userRef, {
+    activeInvitationId: null,
+    updatedAt: serverTimestamp(),
+  });
+
+  if (role === 'guest') {
+    batch.update(invRef, {
+      invitedUserId: null,
+      invitedName: null,
+      status: 'pending',
+      planSent: false,
+      acceptedAt: null,
+      declinedAt: null,
+      dateCompletedAt: null,
+      dateReflection: '',
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.update(invRef, {
+      archived: true,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `invitations/${invitation.invitationId}`);
+  }
+}
+
 export interface SaveGameOptions {
   isFullRound?: boolean;
   bloomsIncrement?: number;
@@ -411,14 +554,19 @@ export async function saveGameResult(
   const statsRef = doc(db, 'invitations', invitationId, 'stats', user.uid);
   const boundedScore = Math.max(0, Math.min(1000, Math.round(score)));
   const isFullRound = options.isFullRound ?? true;
-  const bloomsIncrement = options.bloomsIncrement ?? (gameName === 'haz_florecer' ? 1 : 0);
+  const bloomsIncrement =
+    options.bloomsIncrement ?? (gameName === 'haz_florecer' || gameName === 'riega_jardin' ? 1 : 0);
 
   try {
     // Check if cumulative stats doc exists yet; if not, seed once from any legacy games docs.
     const existingStatsSnap = await getDoc(statsRef);
-    let legacySeed = {
+    let legacySeed: Omit<PlayerGameStats, 'userId' | 'invitationId' | 'totalPoints' | 'updatedAt'> = {
       atrapaPoints: 0,
       florecerPoints: 0,
+      riegaPoints: 0,
+      mariposasPoints: 0,
+      caminoPoints: 0,
+      recuerdosPoints: 0,
       bestCatch: 0,
       catchRounds: 0,
       bloomsCount: 0,
@@ -441,6 +589,15 @@ export async function saveGameResult(
         } else if (r.gameName === 'haz_florecer') {
           legacySeed.florecerPoints += r.score;
           legacySeed.bloomsCount += 1;
+        } else if (r.gameName === 'riega_jardin') {
+          legacySeed.riegaPoints = (legacySeed.riegaPoints ?? 0) + r.score;
+          legacySeed.bloomsCount += 1;
+        } else if (r.gameName === 'mariposas_viajeras') {
+          legacySeed.mariposasPoints = (legacySeed.mariposasPoints ?? 0) + r.score;
+        } else if (r.gameName === 'camino_del_sol') {
+          legacySeed.caminoPoints = (legacySeed.caminoPoints ?? 0) + r.score;
+        } else if (r.gameName === 'recuerdos_girasol') {
+          legacySeed.recuerdosPoints = (legacySeed.recuerdosPoints ?? 0) + r.score;
         }
       }
     }
@@ -455,7 +612,23 @@ export async function saveGameResult(
         base.atrapaPoints + (gameName === 'atrapa_girasoles' ? boundedScore : 0);
       const nextFlorecerPoints =
         base.florecerPoints + (gameName === 'haz_florecer' ? boundedScore : 0);
-      const nextTotalPoints = nextAtrapaPoints + nextFlorecerPoints;
+      const nextRiegaPoints =
+        (base.riegaPoints ?? 0) + (gameName === 'riega_jardin' ? boundedScore : 0);
+      const nextMariposasPoints =
+        (base.mariposasPoints ?? 0) + (gameName === 'mariposas_viajeras' ? boundedScore : 0);
+      const nextCaminoPoints =
+        (base.caminoPoints ?? 0) + (gameName === 'camino_del_sol' ? boundedScore : 0);
+      const nextRecuerdosPoints =
+        (base.recuerdosPoints ?? 0) + (gameName === 'recuerdos_girasol' ? boundedScore : 0);
+
+      const nextTotalPoints =
+        nextAtrapaPoints +
+        nextFlorecerPoints +
+        nextRiegaPoints +
+        nextMariposasPoints +
+        nextCaminoPoints +
+        nextRecuerdosPoints;
+
       const nextBestCatch =
         gameName === 'atrapa_girasoles'
           ? Math.max(base.bestCatch, boundedScore)
@@ -463,7 +636,8 @@ export async function saveGameResult(
       const nextCatchRounds =
         base.catchRounds + (gameName === 'atrapa_girasoles' && isFullRound ? 1 : 0);
       const nextBloomsCount =
-        base.bloomsCount + (gameName === 'haz_florecer' ? bloomsIncrement : 0);
+        base.bloomsCount +
+        (gameName === 'haz_florecer' || gameName === 'riega_jardin' ? bloomsIncrement : 0);
 
       tx.set(statsRef, {
         userId: user.uid,
@@ -471,6 +645,10 @@ export async function saveGameResult(
         totalPoints: nextTotalPoints,
         atrapaPoints: nextAtrapaPoints,
         florecerPoints: nextFlorecerPoints,
+        riegaPoints: nextRiegaPoints,
+        mariposasPoints: nextMariposasPoints,
+        caminoPoints: nextCaminoPoints,
+        recuerdosPoints: nextRecuerdosPoints,
         bestCatch: nextBestCatch,
         catchRounds: nextCatchRounds,
         bloomsCount: nextBloomsCount,
@@ -508,7 +686,8 @@ export async function createWallNote(
   invitationId: string,
   authorName: string,
   rawText: string,
-  style: WallNoteStylePayload
+  style: WallNoteStylePayload,
+  recipientId: string | null = null
 ): Promise<string> {
   const trimmed = rawText.trim();
   const safeText = Array.from(trimmed).slice(0, 13).join('');
@@ -522,22 +701,42 @@ export async function createWallNote(
   const safeTilt = Math.max(0, Math.min(6, Math.round(style.tiltIndex)));
   const safeSize = Math.max(0, Math.min(3, Math.round(style.sizeIndex)));
 
-  try {
-    await setDoc(noteRef, {
-      noteId,
+  const batch = writeBatch(db);
+  batch.set(noteRef, {
+    noteId,
+    invitationId,
+    authorId: user.uid,
+    authorName: cleanAuthor,
+    text: safeText,
+    paperId: style.paperId,
+    inkId: style.inkId,
+    fontId: style.fontId,
+    tiltIndex: safeTilt,
+    sizeIndex: safeSize,
+    seenByPartnerId: null,
+    seenByPartnerAt: null,
+    createdAt: serverTimestamp(),
+  });
+
+  if (recipientId && recipientId !== user.uid) {
+    const notificationId = `notif_${generateToken(16, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')}`;
+    const notifRef = doc(db, 'notifications', notificationId);
+    const notifBody = sanitizeText(`${cleanAuthor} pegó una nota: «${safeText}»`, 240);
+    batch.set(notifRef, {
+      notificationId,
       invitationId,
-      authorId: user.uid,
-      authorName: cleanAuthor,
-      text: safeText,
-      paperId: style.paperId,
-      inkId: style.inkId,
-      fontId: style.fontId,
-      tiltIndex: safeTilt,
-      sizeIndex: safeSize,
-      seenByPartnerId: null,
-      seenByPartnerAt: null,
+      recipientId,
+      senderId: user.uid,
+      type: 'WALL_NOTE_ADDED',
+      title: 'Nueva nota en la pared',
+      body: notifBody,
+      read: false,
       createdAt: serverTimestamp(),
     });
+  }
+
+  try {
+    await batch.commit();
     return noteId;
   } catch (error) {
     handleFirestoreError(

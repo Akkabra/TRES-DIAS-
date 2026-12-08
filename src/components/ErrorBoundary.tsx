@@ -39,9 +39,9 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-dvh bg-[#F7F4EF] text-[#29252E] flex items-center justify-center p-5">
           <div className="max-w-md w-full bg-white/75 border border-[#29252E]/10 rounded-3xl p-6 sm:p-8 text-center shadow-sm">
             <img
-              src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+              src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
               alt="Girasol 一日三秋"
-              className="w-14 h-14 mx-auto mb-5 object-contain opacity-90"
+              className="w-16 h-16 mx-auto mb-5 object-contain opacity-95"
             />
             <h1 className="font-editorial text-2xl font-semibold mb-3">
               Algo necesita tu atención

@@ -15,6 +15,7 @@ import { NotificationToast } from '../components/NotificationPrompt';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SettingsModal } from '../components/SettingsModal';
+import { WallNoteNotification } from '../components/WallNoteNotification';
 
 interface AppShellProps {
   user: User;
@@ -27,6 +28,8 @@ interface AppShellProps {
   onLogOut: () => void;
   latestAlert: NotificationEvent | null;
   onDismissAlert: () => void;
+  latestWallAlert: NotificationEvent | null;
+  onDismissWallAlert: () => void;
   children: React.ReactNode;
 }
 
@@ -68,6 +71,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   onLogOut,
   latestAlert,
   onDismissAlert,
+  latestWallAlert,
+  onDismissWallAlert,
   children,
 }) => {
   const transitionKey = !invitation || !role ? 'pairing' : activeTab;
@@ -92,14 +97,22 @@ export const AppShell: React.FC<AppShellProps> = ({
       <div className="min-h-dvh bg-[#F7F4EF] text-[#29252E] flex flex-col overflow-x-clip">
         <OfflineBanner />
         <NotificationToast alert={latestAlert} onDismiss={onDismissAlert} />
+        <WallNoteNotification
+          alert={latestWallAlert}
+          onDismiss={onDismissWallAlert}
+          onOpenWall={() => {
+            onSelectTab('wall');
+            onDismissWallAlert();
+          }}
+        />
 
         <header className="sticky top-0 z-30 bg-[#F7F4EF]/90 backdrop-blur-md border-b border-[#29252E]/8 pt-safe">
           <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <img
-                src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+                src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
                 alt="Girasol 一日三秋"
-                className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0"
+                className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
               />
               <span className="font-editorial text-lg sm:text-xl font-semibold tracking-wide whitespace-nowrap shrink-0">
                 一日三秋
@@ -157,6 +170,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           profile={profile}
           role={role}
           invitation={invitation}
+          plan={plan}
+          onNavigate={onSelectTab}
           onLogOut={onLogOut}
         />
       </div>

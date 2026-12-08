@@ -1,4 +1,5 @@
 const SOUND_STORAGE_KEY = 'tres-otonos-sound-enabled';
+const HAPTICS_STORAGE_KEY = 'tres-otonos-haptics-enabled';
 
 let audioCtx: AudioContext | null = null;
 
@@ -17,6 +18,35 @@ export function setSoundEnabled(enabled: boolean): void {
     localStorage.setItem(SOUND_STORAGE_KEY, enabled ? 'true' : 'false');
   } catch {
     // Ignore storage quota or privacy mode errors
+  }
+}
+
+export function isHapticsEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return localStorage.getItem(HAPTICS_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setHapticsEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(HAPTICS_STORAGE_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+}
+
+export function triggerHaptic(pattern: number | number[] = 18): void {
+  if (!isHapticsEnabled()) return;
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      // Ignore vibration errors on unsupported or restricted devices
+    }
   }
 }
 

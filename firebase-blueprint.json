@@ -157,6 +157,20 @@
           "type": "string",
           "format": "date-time"
         },
+        "dateCompletedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dateReflection": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "datesCount": {
+          "type": "integer"
+        },
+        "archived": {
+          "type": "boolean"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -295,7 +309,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["INVITATION_ACCEPTED", "LETTER_SENT"]
+          "enum": ["INVITATION_ACCEPTED", "LETTER_SENT", "WALL_NOTE_ADDED", "DATE_COMPLETED"]
         },
         "title": {
           "type": "string",
@@ -352,7 +366,14 @@
         },
         "gameName": {
           "type": "string",
-          "enum": ["atrapa_girasoles", "haz_florecer"]
+          "enum": [
+            "atrapa_girasoles",
+            "haz_florecer",
+            "riega_jardin",
+            "mariposas_viajeras",
+            "camino_del_sol",
+            "recuerdos_girasol"
+          ]
         },
         "score": {
           "type": "number"
@@ -395,6 +416,18 @@
           "type": "integer"
         },
         "florecerPoints": {
+          "type": "integer"
+        },
+        "riegaPoints": {
+          "type": "integer"
+        },
+        "mariposasPoints": {
+          "type": "integer"
+        },
+        "caminoPoints": {
+          "type": "integer"
+        },
+        "recuerdosPoints": {
           "type": "integer"
         },
         "bestCatch": {

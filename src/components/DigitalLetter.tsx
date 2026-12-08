@@ -1,6 +1,6 @@
 import React from 'react';
-import { Calendar, Clock, MapPin, Navigation, Utensils } from 'lucide-react';
-import type { Plan, PlanFormValues } from '../types';
+import { Calendar, CheckCircle2, Clock, MapPin, Navigation, Utensils } from 'lucide-react';
+import type { Invitation, Plan, PlanFormValues } from '../types';
 import { formatReadableDate } from '../utils/timeUtils';
 
 interface DigitalLetterProps {
@@ -8,6 +8,12 @@ interface DigitalLetterProps {
   sentAt?: Plan['sentAt'];
   isPreview?: boolean;
   isSent?: boolean;
+  datesCount?: number;
+  dateCompletedAt?: Invitation['dateCompletedAt'];
+  dateReflection?: string;
+  canMarkDateCompleted?: boolean;
+  onMarkDateCompleted?: () => Promise<void> | void;
+  markingCompleted?: boolean;
 }
 
 export const DigitalLetter: React.FC<DigitalLetterProps> = ({
@@ -15,6 +21,12 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
   sentAt,
   isPreview = false,
   isSent = false,
+  datesCount,
+  dateCompletedAt,
+  dateReflection,
+  canMarkDateCompleted = false,
+  onMarkDateCompleted,
+  markingCompleted = false,
 }) => {
   return (
     <article className="max-w-lg mx-auto my-2 rounded-3xl bg-[#F7F4EF] border border-[#29252E]/12 shadow-[0_12px_40px_-16px_rgba(41,37,46,0.12)] overflow-hidden">
@@ -27,9 +39,9 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
       <div className="px-5 sm:px-10 py-7 sm:py-11">
         <div className="flex flex-col items-center text-center mb-7 sm:mb-8">
           <img
-            src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+            src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
             alt="Girasol 一日三秋"
-            className="w-12 h-12 sm:w-14 sm:h-14 object-contain mb-3.5 sm:mb-4"
+            className="w-14 h-14 sm:w-16 sm:h-16 object-contain mb-3 sm:mb-4"
           />
           {isPreview && (
             <p className="text-[11px] uppercase tracking-[0.2em] text-[#29252E]/50 mb-2">
@@ -125,6 +137,32 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
                 minute: '2-digit',
               }).format(sentAt.toDate())}
             </p>
+          )}
+
+          {dateCompletedAt && (
+            <div className="mt-4 w-full rounded-2xl bg-white/70 border border-[#29252E]/10 px-4 py-3.5 text-center space-y-1.5">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[#29252E]/60 inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Cita vivida · Salida N.º {Math.max(1, datesCount ?? 1)}</span>
+              </p>
+              {dateReflection && (
+                <p className="font-editorial text-base italic text-[#29252E]/85">
+                  “{dateReflection}”
+                </p>
+              )}
+            </div>
+          )}
+
+          {!dateCompletedAt && isSent && canMarkDateCompleted && onMarkDateCompleted && (
+            <button
+              type="button"
+              disabled={markingCompleted}
+              onClick={() => void onMarkDateCompleted()}
+              className="mt-5 px-5 py-2.5 rounded-full bg-[#F8E8A8] hover:brightness-95 text-xs font-semibold text-[#29252E] transition min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{markingCompleted ? 'Guardando…' : 'Ya tuvimos nuestra cita'}</span>
+            </button>
           )}
         </div>
       </div>

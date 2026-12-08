@@ -8,6 +8,10 @@ export interface PlayerScoreSummary {
   totalPoints: number;
   atrapaPoints: number;
   florecerPoints: number;
+  riegaPoints: number;
+  mariposasPoints: number;
+  caminoPoints: number;
+  recuerdosPoints: number;
   bestCatch: number;
   catchRounds: number;
   bloomsCount: number;
@@ -17,6 +21,10 @@ const EMPTY_SUMMARY: PlayerScoreSummary = {
   totalPoints: 0,
   atrapaPoints: 0,
   florecerPoints: 0,
+  riegaPoints: 0,
+  mariposasPoints: 0,
+  caminoPoints: 0,
+  recuerdosPoints: 0,
   bestCatch: 0,
   catchRounds: 0,
   bloomsCount: 0,
@@ -46,6 +54,10 @@ export function useSharedGameStats(invitationId: string) {
             totalPoints: data.totalPoints,
             atrapaPoints: data.atrapaPoints,
             florecerPoints: data.florecerPoints,
+            riegaPoints: data.riegaPoints ?? 0,
+            mariposasPoints: data.mariposasPoints ?? 0,
+            caminoPoints: data.caminoPoints ?? 0,
+            recuerdosPoints: data.recuerdosPoints ?? 0,
             bestCatch: data.bestCatch,
             catchRounds: data.catchRounds,
             bloomsCount: data.bloomsCount,
@@ -80,8 +92,23 @@ export function useSharedGameStats(invitationId: string) {
           } else if (r.gameName === 'haz_florecer') {
             prev.florecerPoints += r.score;
             prev.bloomsCount += 1;
+          } else if (r.gameName === 'riega_jardin') {
+            prev.riegaPoints += r.score;
+            prev.bloomsCount += 1;
+          } else if (r.gameName === 'mariposas_viajeras') {
+            prev.mariposasPoints += r.score;
+          } else if (r.gameName === 'camino_del_sol') {
+            prev.caminoPoints += r.score;
+          } else if (r.gameName === 'recuerdos_girasol') {
+            prev.recuerdosPoints += r.score;
           }
-          prev.totalPoints = prev.atrapaPoints + prev.florecerPoints;
+          prev.totalPoints =
+            prev.atrapaPoints +
+            prev.florecerPoints +
+            prev.riegaPoints +
+            prev.mariposasPoints +
+            prev.caminoPoints +
+            prev.recuerdosPoints;
           grouped[r.userId] = prev;
         }
         setLegacyByUid(grouped);

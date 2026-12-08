@@ -69,7 +69,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'invitationId', 'organizerId', 'organizerName', 'invitedUserId', 'invitedName',
           'linkCode', 'startTimestamp', 'contextNote', 'status', 'planSent',
-          'acceptedAt', 'declinedAt', 'createdAt', 'updatedAt'
+          'acceptedAt', 'declinedAt', 'dateCompletedAt', 'dateReflection',
+          'datesCount', 'archived', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.invitationId) && data.invitationId == invIdParam
         && isValidId(data.organizerId)
@@ -83,6 +84,10 @@ service cloud.firestore {
         && data.planSent is bool
         && (data.acceptedAt == null || data.acceptedAt is timestamp)
         && (data.declinedAt == null || data.declinedAt is timestamp)
+        && (!('dateCompletedAt' in data) || data.dateCompletedAt == null || data.dateCompletedAt is timestamp)
+        && (!('dateReflection' in data) || (data.dateReflection is string && data.dateReflection.size() <= 240))
+        && (!('datesCount' in data) || (data.datesCount is int && data.datesCount >= 0 && data.datesCount <= 10000))
+        && (!('archived' in data) || data.archived is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -126,7 +131,7 @@ service cloud.firestore {
         && isValidId(data.invitationId)
         && isValidId(data.recipientId)
         && isValidId(data.senderId)
-        && data.type in ['INVITATION_ACCEPTED', 'LETTER_SENT']
+        && data.type in ['INVITATION_ACCEPTED', 'LETTER_SENT', 'WALL_NOTE_ADDED', 'DATE_COMPLETED']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
         && data.body is string && data.body.size() >= 1 && data.body.size() <= 240
         && data.read is bool
@@ -139,9 +144,20 @@ service cloud.firestore {
         && isValidId(data.gameResultId) && data.gameResultId == gameIdParam
         && isValidId(data.userId) && data.userId == request.auth.uid
         && isValidId(data.invitationId)
-        && data.gameName in ['atrapa_girasoles', 'haz_florecer']
+        && data.gameName in [
+          'atrapa_girasoles', 'haz_florecer', 'riega_jardin',
+          'mariposas_viajeras', 'camino_del_sol', 'recuerdos_girasol'
+        ]
         && data.score is int && data.score >= 0 && data.score <= 1000
         && data.completedAt is timestamp;
+    }
+
+    function optNonNegInt(data, field) {
+      return !(field in data) || (data[field] is int && data[field] >= 0 && data[field] <= 10000000);
+    }
+
+    function getIntOrZero(data, field) {
+      return (field in data) ? data[field] : 0;
     }
 
     function isValidPlayerStats(data, invIdParam, userIdParam) {
@@ -151,14 +167,26 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'userId', 'invitationId', 'totalPoints', 'atrapaPoints',
-          'florecerPoints', 'bestCatch', 'catchRounds', 'bloomsCount', 'updatedAt'
+          'florecerPoints', 'riegaPoints', 'mariposasPoints', 'caminoPoints',
+          'recuerdosPoints', 'bestCatch', 'catchRounds', 'bloomsCount', 'updatedAt'
         ])
         && isValidId(data.userId) && data.userId == userIdParam
         && isValidId(data.invitationId) && data.invitationId == invIdParam
         && data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 10000000
         && data.atrapaPoints is int && data.atrapaPoints >= 0 && data.atrapaPoints <= 10000000
         && data.florecerPoints is int && data.florecerPoints >= 0 && data.florecerPoints <= 10000000
-        && data.totalPoints == data.atrapaPoints + data.florecerPoints
+        && optNonNegInt(data, 'riegaPoints')
+        && optNonNegInt(data, 'mariposasPoints')
+        && optNonNegInt(data, 'caminoPoints')
+        && optNonNegInt(data, 'recuerdosPoints')
+        && data.totalPoints == (
+          data.atrapaPoints
+          + data.florecerPoints
+          + getIntOrZero(data, 'riegaPoints')
+          + getIntOrZero(data, 'mariposasPoints')
+          + getIntOrZero(data, 'caminoPoints')
+          + getIntOrZero(data, 'recuerdosPoints')
+        )
         && data.bestCatch is int && data.bestCatch >= 0 && data.bestCatch <= 1000
         && data.catchRounds is int && data.catchRounds >= 0 && data.catchRounds <= 1000000
         && data.bloomsCount is int && data.bloomsCount >= 0 && data.bloomsCount <= 1000000
@@ -214,6 +242,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeInvitationId', 'updatedAt'])
         && (
           incoming().activeInvitationId == existing().activeInvitationId
+          || incoming().activeInvitationId == null
           || (
             incoming().activeInvitationId != null
             && existsAfter(/databases/$(database)/documents/invitations/$(incoming().activeInvitationId))
@@ -366,6 +395,67 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['planSent', 'updatedAt'])
             && getAfter(/databases/$(database)/documents/plans/$(invitationId)).data.status == 'sent'
           )
+          ||
+          // Action E: Organizer or Guest marks the accepted & sent date as carried out
+          (
+            (existing().organizerId == request.auth.uid || existing().invitedUserId == request.auth.uid)
+            && existing().status == 'accepted'
+            && existing().planSent == true
+            && (!('dateCompletedAt' in existing()) || existing().dateCompletedAt == null)
+            && incoming().dateCompletedAt == request.time
+            && incoming().datesCount == getIntOrZero(existing(), 'datesCount') + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['dateCompletedAt', 'datesCount', 'updatedAt'])
+          )
+          ||
+          // Action F: Organizer or Guest saves a shared reflection/memory after the date took place
+          (
+            (existing().organizerId == request.auth.uid || existing().invitedUserId == request.auth.uid)
+            && ('dateCompletedAt' in existing()) && existing().dateCompletedAt != null
+            && incoming().diff(existing()).affectedKeys().hasOnly(['dateReflection', 'updatedAt'])
+          )
+          ||
+          // Action G: Organizer starts a new outing cycle (after completed date or declined invitation)
+          (
+            existing().organizerId == request.auth.uid
+            && (
+              (('dateCompletedAt' in existing()) && existing().dateCompletedAt != null)
+              || existing().status == 'declined'
+            )
+            && incoming().status == 'accepted'
+            && incoming().planSent == false
+            && incoming().dateCompletedAt == null
+            && incoming().dateReflection == ''
+            && incoming().declinedAt == null
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'planSent', 'dateCompletedAt', 'dateReflection', 'declinedAt', 'updatedAt'
+            ])
+          )
+          ||
+          // Action H: Guest voluntarily unlinks from the shared invitation space
+          (
+            existing().invitedUserId == request.auth.uid
+            && incoming().invitedUserId == null
+            && incoming().invitedName == null
+            && incoming().status == 'pending'
+            && incoming().planSent == false
+            && incoming().acceptedAt == null
+            && incoming().declinedAt == null
+            && incoming().dateCompletedAt == null
+            && incoming().dateReflection == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'invitedUserId', 'invitedName', 'status', 'planSent',
+              'acceptedAt', 'declinedAt', 'dateCompletedAt', 'dateReflection', 'updatedAt'
+            ])
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.activeInvitationId == null
+          )
+          ||
+          // Action I: Organizer archives & unlinks the invitation space
+          (
+            existing().organizerId == request.auth.uid
+            && incoming().archived == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['archived', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.activeInvitationId == null
+          )
         );
 
       allow delete: if false;
@@ -405,6 +495,10 @@ service cloud.firestore {
           && incoming().totalPoints >= existing().totalPoints
           && incoming().atrapaPoints >= existing().atrapaPoints
           && incoming().florecerPoints >= existing().florecerPoints
+          && getIntOrZero(incoming(), 'riegaPoints') >= getIntOrZero(existing(), 'riegaPoints')
+          && getIntOrZero(incoming(), 'mariposasPoints') >= getIntOrZero(existing(), 'mariposasPoints')
+          && getIntOrZero(incoming(), 'caminoPoints') >= getIntOrZero(existing(), 'caminoPoints')
+          && getIntOrZero(incoming(), 'recuerdosPoints') >= getIntOrZero(existing(), 'recuerdosPoints')
           && incoming().bestCatch >= existing().bestCatch
           && incoming().catchRounds >= existing().catchRounds
           && incoming().bloomsCount >= existing().bloomsCount
@@ -527,7 +621,6 @@ service cloud.firestore {
         && isValidId(planId)
         && isValidPlan(incoming(), planId)
         && existing().organizerId == request.auth.uid
-        && existing().status == 'draft'
         && incoming().planId == existing().planId
         && incoming().invitationId == existing().invitationId
         && incoming().organizerId == existing().organizerId
@@ -537,20 +630,34 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/invitations/$(planId)).data.status == 'accepted'
         && (
           (
-            incoming().status == 'draft'
-            && incoming().sentAt == null
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'date', 'time', 'restaurant', 'address', 'meetingPoint', 'personalMessage', 'updatedAt'
-            ])
+            existing().status == 'draft'
+            && (
+              (
+                incoming().status == 'draft'
+                && incoming().sentAt == null
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'date', 'time', 'restaurant', 'address', 'meetingPoint', 'personalMessage', 'updatedAt'
+                ])
+              )
+              ||
+              (
+                incoming().status == 'sent'
+                && incoming().sentAt == request.time
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'date', 'time', 'restaurant', 'address', 'meetingPoint', 'personalMessage', 'status', 'sentAt', 'updatedAt'
+                ])
+                && getAfter(/databases/$(database)/documents/invitations/$(planId)).data.planSent == true
+              )
+            )
           )
           ||
           (
-            incoming().status == 'sent'
-            && incoming().sentAt == request.time
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'date', 'time', 'restaurant', 'address', 'meetingPoint', 'personalMessage', 'status', 'sentAt', 'updatedAt'
-            ])
-            && getAfter(/databases/$(database)/documents/invitations/$(planId)).data.planSent == true
+            existing().status == 'sent'
+            && incoming().status == 'draft'
+            && incoming().sentAt == null
+            && get(/databases/$(database)/documents/invitations/$(planId)).data.dateCompletedAt != null
+            && getAfter(/databases/$(database)/documents/invitations/$(planId)).data.planSent == false
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sentAt', 'updatedAt'])
           )
         );
 
@@ -582,6 +689,37 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == request.auth.uid
             && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == incoming().recipientId
             && getAfter(/databases/$(database)/documents/plans/$(incoming().invitationId)).data.status == 'sent'
+          )
+          ||
+          (
+            incoming().type == 'WALL_NOTE_ADDED'
+            && (
+              (
+                get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == request.auth.uid
+                && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == incoming().recipientId
+              )
+              ||
+              (
+                get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == request.auth.uid
+                && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == incoming().recipientId
+              )
+            )
+          )
+          ||
+          (
+            incoming().type == 'DATE_COMPLETED'
+            && getAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.dateCompletedAt != null
+            && (
+              (
+                get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == request.auth.uid
+                && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == incoming().recipientId
+              )
+              ||
+              (
+                get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.invitedUserId == request.auth.uid
+                && get(/databases/$(database)/documents/invitations/$(incoming().invitationId)).data.organizerId == incoming().recipientId
+              )
+            )
           )
         );
 

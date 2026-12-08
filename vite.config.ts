@@ -18,7 +18,9 @@ export default defineConfig(() => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
           'assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png',
-          'assets/aistudio/Girasol_dorado_con_lema_morado_60648fc9.png',
+          'assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png',
+          'assets/aistudio/Girasol_sonriente_con__Tres_Oto_os___1__bfeb0523.png',
+          'assets/aistudio/Girasol_sonriente_con_gafas_azules__1__7e5c230e.png',
         ],
         manifest: {
           id: '/',

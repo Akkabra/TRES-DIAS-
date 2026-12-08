@@ -18,7 +18,9 @@ self.addEventListener('push', (event) => {
     customData.body ||
     (customData.type === 'INVITATION_ACCEPTED'
       ? 'ACEPTO, SALGAMOS'
-      : 'Tienes una actualización en 一日三秋.');
+      : customData.type === 'WALL_NOTE_ADDED'
+        ? 'Dejaron una nueva nota en la pared.'
+        : 'Tienes una actualización en 一日三秋.');
 
   const options = {
     body,

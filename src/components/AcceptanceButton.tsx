@@ -49,7 +49,7 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
           />
           <div className="w-32 h-32 rounded-full bg-[#F8E8A8] shadow-[0_0_40px_rgba(248,232,168,0.85)] flex flex-col items-center justify-center p-4 border border-[#29252E]/10">
             <img
-              src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+              src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
               alt="Girasol"
               className="w-10 h-10 object-contain mb-1.5"
             />
@@ -137,7 +137,7 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
               </div>
 
               <img
-                src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+                src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
                 alt="Girasol"
                 className="w-12 h-12 mx-auto mb-3 object-contain"
               />

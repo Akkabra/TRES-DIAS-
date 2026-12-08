@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -7,7 +7,7 @@ import {
   ensureUserProfile,
   findExistingInvitationForUser,
 } from '../services/invitationService';
-import { playBloomChord } from '../games/soundEffects';
+import { playBloomChord, triggerHaptic } from '../games/soundEffects';
 import {
   dispatchLocalDeviceNotification,
   markNotificationRead,
@@ -28,8 +28,10 @@ export function useInvitationSync(authReady: boolean, user: User | null) {
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [latestAlert, setLatestAlert] = useState<NotificationEvent | null>(null);
+  const [wallAlerts, setWallAlerts] = useState<NotificationEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const handledNotifIdsRef = useRef<Set<string>>(new Set());
 
   const uid = user?.uid ?? null;
 
@@ -41,6 +43,8 @@ export function useInvitationSync(authReady: boolean, user: User | null) {
       setInvitation(null);
       setPlan(null);
       setLatestAlert(null);
+      setWallAlerts([]);
+      handledNotifIdsRef.current.clear();
       setLoading(false);
       return;
     }
@@ -84,8 +88,11 @@ export function useInvitationSync(authReady: boolean, user: User | null) {
         if (snap.exists() && !snap.metadata.hasPendingWrites) {
           const data = snap.data() as UserProfile;
           setProfile(data);
-          if (data.activeInvitationId) {
-            setInvitationId(data.activeInvitationId);
+          const nextInvId = data.activeInvitationId ?? null;
+          setInvitationId(nextInvId);
+          if (!nextInvId) {
+            setInvitation(null);
+            setPlan(null);
           }
         }
       },
@@ -182,13 +189,23 @@ export function useInvitationSync(authReady: boolean, user: User | null) {
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added') {
             const event = change.doc.data() as NotificationEvent;
-            setLatestAlert(event);
-            playBloomChord();
-            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-              navigator.vibrate([120, 60, 140]);
+            if (handledNotifIdsRef.current.has(event.notificationId)) return;
+            handledNotifIdsRef.current.add(event.notificationId);
+
+            if (event.type === 'WALL_NOTE_ADDED') {
+              setWallAlerts((prev) =>
+                prev.some((item) => item.notificationId === event.notificationId)
+                  ? prev
+                  : [...prev, event]
+              );
+            } else {
+              setLatestAlert(event);
+              void markNotificationRead(event.notificationId);
             }
+
+            playBloomChord();
+            triggerHaptic([120, 60, 140]);
             void dispatchLocalDeviceNotification(event.title, event.body);
-            void markNotificationRead(event.notificationId);
           }
         });
       },
@@ -210,6 +227,22 @@ export function useInvitationSync(authReady: boolean, user: User | null) {
     };
   }, [authReady, uid]);
 
+  const dismissAlert = useCallback(() => {
+    setLatestAlert(null);
+  }, []);
+
+  const currentWallAlert = wallAlerts[0] ?? null;
+
+  const dismissWallAlert = useCallback(() => {
+    setWallAlerts((prev) => {
+      const [first, ...rest] = prev;
+      if (first) {
+        void markNotificationRead(first.notificationId).catch(() => {});
+      }
+      return rest;
+    });
+  }, []);
+
   return {
     profile,
     invitation,
@@ -218,6 +251,8 @@ export function useInvitationSync(authReady: boolean, user: User | null) {
     loading,
     syncError,
     latestAlert,
-    dismissAlert: () => setLatestAlert(null),
+    dismissAlert,
+    latestWallAlert: currentWallAlert,
+    dismissWallAlert,
   };
 }

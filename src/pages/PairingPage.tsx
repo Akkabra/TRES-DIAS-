@@ -122,9 +122,9 @@ export const PairingPage: React.FC<PairingPageProps> = ({
     <section className="max-w-md mx-auto py-4 sm:py-10">
       <div className="text-center mb-6 sm:mb-8">
         <img
-          src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
+          src="/assets/aistudio/Girasol_sonriente_con_gafas_azules__1__7e5c230e.png"
           alt="Girasol 一日三秋"
-          className="w-14 h-14 mx-auto mb-4 object-contain"
+          className="w-24 h-24 mx-auto mb-3 object-contain"
         />
         <h1 className="font-editorial text-3xl font-semibold text-[#29252E]">
           Vincular perfiles

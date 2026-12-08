@@ -98,16 +98,16 @@ const FONT_FAMILY_CLASSES: Record<NoteFontId, string> = {
 
 // Size presets 0..3 where 3 is the maximum (original) note size
 const SIZE_CARD_CLASSES: readonly string[] = [
-  'w-[78%] p-2.5 pt-3.5',
-  'w-[86%] p-3 pt-3.5',
+  'w-[80%] p-2.5 pt-3',
+  'w-[87%] p-2.5 pt-3.5',
   'w-[93%] p-3 pt-4',
   'w-full p-3.5 pt-4',
 ];
 
 const SIZE_BODY_CLASSES: readonly string[] = [
-  'min-h-[2rem] px-4 py-1',
-  'min-h-[2.4rem] px-3.5 py-1',
-  'min-h-[2.85rem] px-3 py-1.5',
+  'min-h-[2.1rem] px-2 py-1',
+  'min-h-[2.5rem] px-2 py-1',
+  'min-h-[2.9rem] px-2 py-1.5',
   'min-h-[3.25rem] px-2 py-2',
 ];
 
@@ -295,13 +295,19 @@ export const WallPage: React.FC<WallPageProps> = ({
       user.email?.split('@')[0] ||
       'Perfil';
 
+    const partnerId =
+      invitation.organizerId === user.uid
+        ? invitation.invitedUserId
+        : invitation.organizerId;
+
     try {
       await createWallNote(
         user,
         invitation.invitationId,
         authorName,
         cleaned,
-        draftStyle
+        draftStyle,
+        partnerId
       );
       setDraft('');
       setDraftStyle((prev) => pickRandomStyle(prev));
@@ -419,9 +425,16 @@ export const WallPage: React.FC<WallPageProps> = ({
                   const isOwn = note.authorId === user.uid;
                   const isSeen = note.seenByPartnerAt !== null;
                   const sizeIdx = getSafeSizeIndex(note.sizeIndex);
+                  const paperClass = PAPER_CLASSES[note.paperId] ?? PAPER_CLASSES.yellow;
+                  const inkClass = INK_CLASSES[note.inkId] ?? INK_CLASSES.ink;
+                  const fontFamilyClass =
+                    FONT_FAMILY_CLASSES[note.fontId] ?? FONT_FAMILY_CLASSES.sans;
+                  const fontSizeClass =
+                    FONT_SIZE_BY_PRESET[sizeIdx][note.fontId] ??
+                    FONT_SIZE_BY_PRESET[sizeIdx].sans;
                   const tiltClass =
                     TILT_CLASSES[
-                      Math.max(0, Math.min(TILT_CLASSES.length - 1, note.tiltIndex))
+                      Math.max(0, Math.min(TILT_CLASSES.length - 1, note.tiltIndex ?? 3))
                     ];
 
                   return (
@@ -432,7 +445,7 @@ export const WallPage: React.FC<WallPageProps> = ({
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.84, y: -6 }}
                       transition={{ duration: 0.22 }}
-                      className={`relative rounded-xl border shadow-[0_10px_22px_-8px_rgba(41,37,46,0.24),0_2px_6px_-1px_rgba(41,37,46,0.1)] ${SIZE_CARD_CLASSES[sizeIdx]} ${PAPER_CLASSES[note.paperId]} ${INK_CLASSES[note.inkId]} ${tiltClass}`}
+                      className={`relative rounded-xl border shadow-[0_10px_22px_-8px_rgba(41,37,46,0.24),0_2px_6px_-1px_rgba(41,37,46,0.1)] ${SIZE_CARD_CLASSES[sizeIdx]} ${paperClass} ${inkClass} ${tiltClass}`}
                     >
                       <div
                         aria-hidden="true"
@@ -451,7 +464,7 @@ export const WallPage: React.FC<WallPageProps> = ({
                       </button>
 
                       <p
-                        className={`flex items-center justify-center text-center break-words leading-tight ${SIZE_BODY_CLASSES[sizeIdx]} ${FONT_FAMILY_CLASSES[note.fontId]} ${FONT_SIZE_BY_PRESET[sizeIdx][note.fontId]}`}
+                        className={`flex items-center justify-center text-center break-words leading-tight ${SIZE_BODY_CLASSES[sizeIdx]} ${fontFamilyClass} ${fontSizeClass}`}
                       >
                         {note.text}
                       </p>

@@ -61,11 +61,11 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
   return (
     <section aria-label="Contador de tiempo compartido" className="w-full py-2 sm:py-6 text-center">
       <div className="flex flex-col items-center">
-        <div className="mb-3.5 sm:mb-6 relative">
+        <div className="mb-3 sm:mb-5 relative">
           <img
-            src="/assets/aistudio/Girasol_dorado_sobre_fondo_negro_437ba984.png"
-            alt="Girasol 一日三秋"
-            className="w-14 h-14 sm:w-20 sm:h-20 object-contain mx-auto"
+            src="/assets/aistudio/Girasol_sonriente_con__Tres_Oto_os___1__bfeb0523.png"
+            alt="Tres Otoños · 一日三秋"
+            className="w-56 sm:w-72 h-auto object-contain mx-auto"
           />
         </div>
 

@@ -3,9 +3,13 @@ import type { User } from 'firebase/auth';
 import { Shuffle } from 'lucide-react';
 import { SharedScoreboard } from '../components/SharedScoreboard';
 import { AtrapaGirasoles } from '../games/AtrapaGirasoles';
-import { HazFlorecer } from '../games/HazFlorecer';
+import { ElCaminoDelSol } from '../games/ElCaminoDelSol';
+import { MariposasViajeras } from '../games/MariposasViajeras';
+import { RecuerdosDeGirasol } from '../games/RecuerdosDeGirasol';
+import { RiegaElJardin } from '../games/RiegaElJardin';
+import { GAME_LABELS, pickRandomActiveGame } from '../games/gameEngines';
 import { useSharedGameStats } from '../hooks/useSharedGameStats';
-import type { GameName, Invitation } from '../types';
+import type { ActiveGameName, Invitation } from '../types';
 
 interface DistractionsPageProps {
   user: User;
@@ -13,9 +17,7 @@ interface DistractionsPageProps {
 }
 
 export const DistractionsPage: React.FC<DistractionsPageProps> = ({ user, invitation }) => {
-  const [selectedGame, setSelectedGame] = useState<GameName>(() =>
-    Math.random() < 0.5 ? 'atrapa_girasoles' : 'haz_florecer'
-  );
+  const [selectedGame, setSelectedGame] = useState<ActiveGameName>(() => pickRandomActiveGame());
   const [livePendingPoints, setLivePendingPoints] = useState(0);
 
   const { getPlayerSummary, loading } = useSharedGameStats(invitation.invitationId);
@@ -25,40 +27,68 @@ export const DistractionsPage: React.FC<DistractionsPageProps> = ({ user, invita
     setLivePendingPoints(pending);
   }, []);
 
-  const toggleOtherGame = () => {
-    setSelectedGame((prev) =>
-      prev === 'atrapa_girasoles' ? 'haz_florecer' : 'atrapa_girasoles'
-    );
+  const pickRandomOther = () => {
+    const next = pickRandomActiveGame(selectedGame);
+    setLivePendingPoints(0);
+    setSelectedGame(next);
   };
 
   return (
     <section className="py-1 sm:py-2">
       <div className="max-w-lg mx-auto mb-3.5 sm:mb-5 flex items-center justify-between gap-2 px-1">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-[#29252E]/55 whitespace-nowrap">
-          Distracciones
-        </p>
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#29252E]/55 whitespace-nowrap">
+            Distracciones · Al azar
+          </p>
+          <p className="text-[11px] text-[#29252E]/50 truncate">
+            {GAME_LABELS[selectedGame].subtitle}
+          </p>
+        </div>
 
         <button
           type="button"
-          onClick={toggleOtherGame}
-          className="inline-flex items-center gap-1.5 text-xs text-[#29252E]/70 hover:text-[#29252E] underline underline-offset-4 decoration-[#29252E]/25 transition py-1.5 px-2 min-h-[40px] whitespace-nowrap shrink-0"
+          onClick={pickRandomOther}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#29252E] bg-[#F8E8A8]/75 hover:bg-[#F8E8A8] rounded-xl border border-[#29252E]/10 transition py-2 px-3 min-h-[40px] whitespace-nowrap shrink-0"
         >
           <Shuffle className="w-3.5 h-3.5 shrink-0" />
-          <span>
-            {selectedGame === 'atrapa_girasoles' ? 'Probar Haz florecer' : 'Probar Atrapa girasoles'}
-          </span>
+          <span>Otro juego al azar</span>
         </button>
       </div>
 
-      {selectedGame === 'atrapa_girasoles' ? (
+      {selectedGame === 'atrapa_girasoles' && (
         <AtrapaGirasoles
           user={user}
           invitationId={invitation.invitationId}
           committedTotalPoints={myCommittedTotal}
           onPendingPointsChange={handlePendingPointsChange}
         />
-      ) : (
-        <HazFlorecer
+      )}
+      {selectedGame === 'riega_jardin' && (
+        <RiegaElJardin
+          user={user}
+          invitationId={invitation.invitationId}
+          committedTotalPoints={myCommittedTotal}
+          onPendingPointsChange={handlePendingPointsChange}
+        />
+      )}
+      {selectedGame === 'mariposas_viajeras' && (
+        <MariposasViajeras
+          user={user}
+          invitationId={invitation.invitationId}
+          committedTotalPoints={myCommittedTotal}
+          onPendingPointsChange={handlePendingPointsChange}
+        />
+      )}
+      {selectedGame === 'camino_del_sol' && (
+        <ElCaminoDelSol
+          user={user}
+          invitationId={invitation.invitationId}
+          committedTotalPoints={myCommittedTotal}
+          onPendingPointsChange={handlePendingPointsChange}
+        />
+      )}
+      {selectedGame === 'recuerdos_girasol' && (
+        <RecuerdosDeGirasol
           user={user}
           invitationId={invitation.invitationId}
           committedTotalPoints={myCommittedTotal}
