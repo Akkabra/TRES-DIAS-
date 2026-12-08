@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { Check, Copy, MoreVertical, Share, Smartphone, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, MoreVertical, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export const MobileInstallGuideModal: React.FC<{
   open: boolean;
   onClose: () => void;
 }> = ({ open, onClose }) => {
-  const { isInstallable, isIOS, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isInstalling, isIOS, isInAppBrowser, install } =
+    usePWAInstall();
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  if (!open) return null;
+  if (!open || isInstalled) return null;
 
   const appUrl = typeof window !== 'undefined' ? window.location.origin : '';
 
@@ -24,8 +25,14 @@ export const MobileInstallGuideModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#29252E]/35 backdrop-blur-xs p-0 sm:p-4">
-      <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#F7F4EF] border border-[#29252E]/10 p-5 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl text-left">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#29252E]/35 backdrop-blur-xs p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#F7F4EF] border border-[#29252E]/10 p-5 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl text-left"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="w-10 h-1 rounded-full bg-[#29252E]/15 mx-auto mb-3 sm:hidden" />
         <div className="flex items-start justify-between gap-4 mb-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -53,18 +60,33 @@ export const MobileInstallGuideModal: React.FC<{
           <div className="mb-5">
             <button
               type="button"
+              disabled={isInstalling}
               onClick={async () => {
-                const ok = await install();
-                if (ok) onClose();
+                const outcome = await install();
+                if (outcome === 'accepted') onClose();
               }}
-              className="w-full py-3.5 rounded-2xl bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition min-h-[48px]"
+              className="w-full py-3.5 rounded-2xl bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition min-h-[48px] disabled:opacity-60"
             >
-              Instalar aplicación ahora
+              {isInstalling ? 'Abriendo instalador…' : 'Instalar aplicación ahora'}
             </button>
           </div>
         )}
 
         <div className="space-y-4 text-xs sm:text-sm text-[#29252E]/80 leading-relaxed">
+          {isInAppBrowser && (
+            <div className="rounded-2xl bg-[#F8E8A8]/45 border border-[#29252E]/12 p-4">
+              <p className="font-semibold text-[#29252E] mb-1 inline-flex items-center gap-1.5">
+                <ExternalLink className="w-3.5 h-3.5" />
+                Abre este enlace en tu navegador
+              </p>
+              <p className="text-xs text-[#29252E]/80">
+                Los visores internos (como WhatsApp o Instagram) no permiten instalar apps. Copia el
+                enlace de abajo y ábrelo directamente en{' '}
+                <strong>{isIOS ? 'Safari' : 'Chrome'}</strong>.
+              </p>
+            </div>
+          )}
+
           {!isIOS && (
             <div className="rounded-2xl bg-white/75 border border-[#29252E]/10 p-4">
               <p className="font-semibold text-[#29252E] mb-1.5">En Android (Chrome)</p>
@@ -80,18 +102,20 @@ export const MobileInstallGuideModal: React.FC<{
             </div>
           )}
 
-          <div className="rounded-2xl bg-white/75 border border-[#29252E]/10 p-4">
-            <p className="font-semibold text-[#29252E] mb-1.5">En iPhone o iPad (Safari)</p>
-            <ol className="space-y-1.5 list-decimal list-inside text-xs text-[#29252E]/75">
-              <li>
-                Toca <Share className="inline w-3.5 h-3.5 mx-0.5 align-text-bottom" />{' '}
-                <strong>Compartir</strong> en la barra inferior de Safari.
-              </li>
-              <li>
-                Desliza y selecciona <strong>Añadir a pantalla de inicio</strong>.
-              </li>
-            </ol>
-          </div>
+          {(isIOS || !isInAppBrowser) && (
+            <div className="rounded-2xl bg-white/75 border border-[#29252E]/10 p-4">
+              <p className="font-semibold text-[#29252E] mb-1.5">En iPhone o iPad (Safari)</p>
+              <ol className="space-y-1.5 list-decimal list-inside text-xs text-[#29252E]/75">
+                <li>
+                  Toca <Share className="inline w-3.5 h-3.5 mx-0.5 align-text-bottom" />{' '}
+                  <strong>Compartir</strong> en la barra inferior de Safari.
+                </li>
+                <li>
+                  Desliza y selecciona <strong>Añadir a pantalla de inicio</strong>.
+                </li>
+              </ol>
+            </div>
+          )}
 
           {appUrl && (
             <button
@@ -100,7 +124,7 @@ export const MobileInstallGuideModal: React.FC<{
               className="w-full py-2.5 px-4 rounded-2xl border border-[#29252E]/12 bg-white/70 hover:bg-white text-xs font-medium text-[#29252E] transition inline-flex items-center justify-center gap-2 min-h-[44px]"
             >
               {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedUrl ? 'Enlace copiado para enviar al móvil' : 'Copiar enlace para abrir en el móvil'}</span>
+              <span>{copiedUrl ? 'Enlace copiado para abrir en el navegador' : 'Copiar enlace para abrir en el móvil'}</span>
             </button>
           )}
         </div>
@@ -118,15 +142,15 @@ export const MobileInstallGuideModal: React.FC<{
 };
 
 export const PWAInstallButton: React.FC = () => {
-  const { isInstallable, isInstalled, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isInstalling, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
   if (isInstalled) return null;
 
   const handleClick = async () => {
     if (isInstallable) {
-      const accepted = await install();
-      if (!accepted) {
+      const outcome = await install();
+      if (outcome === 'unavailable') {
         setShowGuide(true);
       }
       return;
@@ -138,12 +162,13 @@ export const PWAInstallButton: React.FC = () => {
     <>
       <button
         type="button"
+        disabled={isInstalling}
         onClick={() => void handleClick()}
-        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F8E8A8]/85 hover:bg-[#F8E8A8] text-[#29252E] text-xs font-medium transition min-h-[40px] whitespace-nowrap shrink-0"
-        title="Descargar o instalar en el móvil"
+        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F8E8A8]/85 hover:bg-[#F8E8A8] text-[#29252E] text-xs font-medium transition min-h-[40px] whitespace-nowrap shrink-0 disabled:opacity-60"
+        title="Instalar en tu dispositivo"
       >
         <Smartphone className="w-3.5 h-3.5" />
-        <span>App móvil</span>
+        <span>{isInstalling ? 'Instalando…' : 'App móvil'}</span>
       </button>
 
       <MobileInstallGuideModal open={showGuide} onClose={() => setShowGuide(false)} />

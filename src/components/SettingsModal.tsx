@@ -59,7 +59,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const { isInstallable, isInstalled, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isInstalling, install } = usePWAInstall();
   const inIframe = isRunningInIframe();
 
   useEffect(() => {
@@ -114,9 +114,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleMobileDownload = async () => {
+    if (isInstalled) return;
     if (isInstallable) {
-      const ok = await install();
-      if (ok) return;
+      const outcome = await install();
+      if (outcome === 'accepted' || outcome === 'dismissed') {
+        return;
+      }
     }
     setShowInstallGuide(true);
   };
@@ -411,13 +414,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
 
-                    {!isInstalled && (
+                    {isInstalled ? (
                       <button
                         type="button"
-                        onClick={() => void handleMobileDownload()}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#F8E8A8] text-xs font-semibold text-[#29252E] hover:brightness-95 transition min-h-[44px] whitespace-nowrap shrink-0"
+                        disabled
+                        aria-disabled="true"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#29252E]/8 text-xs font-medium text-[#29252E]/50 cursor-not-allowed min-h-[44px] whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5"
                       >
-                        Instalar App
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Instalada</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isInstalling}
+                        onClick={() => void handleMobileDownload()}
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#F8E8A8] text-xs font-semibold text-[#29252E] hover:brightness-95 transition min-h-[44px] whitespace-nowrap shrink-0 disabled:opacity-60"
+                      >
+                        {isInstalling ? 'Instalando…' : 'Instalar App'}
                       </button>
                     )}
                   </div>
