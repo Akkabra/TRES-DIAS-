@@ -94,6 +94,36 @@ export default defineConfig(() => {
         },
       }),
       {
+        name: 'resolve-social-og-urls',
+        transformIndexHtml(html: string) {
+          const rawHost =
+            process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+            process.env.VERCEL_URL ||
+            process.env.APP_URL ||
+            '';
+          const normalizedBase = rawHost
+            ? (rawHost.startsWith('http://') || rawHost.startsWith('https://')
+                ? rawHost
+                : `https://${rawHost}`
+              ).replace(/\/+$/, '')
+            : '';
+
+          if (!normalizedBase) {
+            return html;
+          }
+
+          return html
+            .replace(
+              /(<meta\s+(?:property="og:(?:image|image:secure_url)"|name="twitter:image")\s+content=")\/([^"]*")/g,
+              `$1${normalizedBase}/$2`,
+            )
+            .replace(
+              '<meta property="og:type" content="website" />',
+              `<link rel="canonical" href="${normalizedBase}/" />\n    <meta property="og:type" content="website" />\n    <meta property="og:url" content="${normalizedBase}/" />`,
+            );
+        },
+      },
+      {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
