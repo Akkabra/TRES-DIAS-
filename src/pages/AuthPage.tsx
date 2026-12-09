@@ -77,10 +77,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </h1>
 
                 <p className="mt-4 text-sm sm:text-base text-[#29252E]/72 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                  Este reloj cuenta cada segundo desde que terminamos nuestra relación de seis años
-                  y nos quedó nuestro bebé. Desde entonces te he pedido muchas veces salir a hablar las
-                  cosas y sentí que solo perdía el tiempo; por eso hice este lugar, para dejar de
-                  buscarte todos los días y poner en tus manos ese botón para cuando quieras decirme{' '}
+                  Este reloj cuenta cada segundo desde que terminamos nuestra relación de seis años.
+                  Desde entonces te he pedido muchas veces salir a hablar las cosas y sentí que solo
+                  perdía el tiempo; por eso hice este lugar, para dejar de buscarte todos los días y
+                  poner en tus manos ese botón para cuando quieras decirme{' '}
                   <span className="font-medium text-[#29252E]">«Sí, tengamos una cita»</span>.
                 </p>
 
@@ -301,11 +301,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             >
               <div className="w-12 h-px bg-[#29252E]/18 mx-auto mb-6" />
               <p className="font-editorial text-lg sm:text-[1.35rem] text-[#29252E]/80 leading-relaxed">
-                Seis años y nuestro bebé merecen hablarse de frente y con calma, no entre preguntas
-                repetidas cada día. Dejo este espacio en paz para cuando tú lo decidas, sabiendo
-                ahora lo cierto de esta frase:{' '}
+                El tiempo sigue pasando y cada día en silencio parece estirarse como si guardara
+                estaciones enteras. Dejo de buscarte a diario para que este reloj corra en paz hasta
+                cuando decidas hablar, sabiendo en cada hora que pasa lo cierto de esta frase:{' '}
                 <span className="italic font-semibold text-[#29252E]">
-                  Un día sin ti dura tres otoños.
+                  Un día sin ti dura tres otoños
                 </span>
               </p>
             </motion.div>

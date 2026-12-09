@@ -321,7 +321,7 @@ export const PairingPage: React.FC<PairingPageProps> = ({
               maxLength={400}
               value={contextNote}
               onChange={(e) => setContextNote(e.target.value)}
-              placeholder="Ej. Seis años y nuestro bebé merecen una conversación tranquila cuando tú decidas..."
+              placeholder="Ej. Seis años juntos merecen una conversación tranquila cuando tú decidas..."
               className="w-full min-w-0 rounded-2xl bg-[#F7F4EF] border border-[#29252E]/15 px-4 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40 resize-none"
             />
           </div>

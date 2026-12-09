@@ -26,8 +26,7 @@ export default defineConfig(() => {
           id: '/',
           name: '一日三秋',
           short_name: '一日三秋',
-          description:
-            'Un espacio privado y minimalista para compartir el tiempo transcurrido, responder a una invitación especial y planear una salida.',
+          description: 'Estaré esperándote en este lugar',
           theme_color: '#F7F4EF',
           background_color: '#F7F4EF',
           display: 'standalone',

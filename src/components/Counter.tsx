@@ -218,7 +218,7 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
                   maxLength={400}
                   value={contextInput}
                   onChange={(e) => setContextInput(e.target.value)}
-                  placeholder="Ej. Seis años y nuestro bebé merecen hablar con calma cuando tú decidas..."
+                  placeholder="Ej. Seis años merecen hablarse con calma cuando tú decidas..."
                   className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/15 px-3.5 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40 resize-none"
                 />
               </div>

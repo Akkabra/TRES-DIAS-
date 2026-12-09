@@ -824,8 +824,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </section>
 
-                {/* 4. Sesión */}
-                <section className="pt-4">
+                {/* 4. Sesión y cierre */}
+                <section className="pt-4 space-y-5">
                   <button
                     type="button"
                     onClick={() => {
@@ -837,6 +837,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <LogOut className="w-4 h-4" />
                     <span>Cerrar sesión</span>
                   </button>
+
+                  <p className="px-2 text-center font-editorial text-sm text-[#29252E]/58 leading-relaxed">
+                    El tiempo sigue pasando y cada día en silencio parece estirarse en estaciones
+                    enteras. Dejo este reloj corriendo en paz hasta que quieras hablar:{' '}
+                    <span className="italic font-semibold text-[#29252E]/85">
+                      Un día sin ti dura tres otoños
+                    </span>
+                  </p>
                 </section>
               </div>
             </motion.div>

@@ -565,11 +565,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       <div className="mt-10 max-w-md mx-auto px-2 text-center">
         <div className="w-10 h-px bg-[#29252E]/12 mx-auto mb-4" />
         <p className="font-editorial text-[15px] sm:text-base text-[#29252E]/68 leading-relaxed">
-          Seis años y nuestro bebé merecen hablarse de frente y con calma, no entre preguntas
-          repetidas cada día. Dejo este espacio en paz para cuando tú lo decidas, sabiendo ahora
-          lo cierto de esta frase:{' '}
+          El tiempo sigue pasando y cada día en silencio parece estirarse como si guardara
+          estaciones enteras. Dejo de buscarte a diario para que este reloj corra en paz hasta
+          cuando decidas hablar, sabiendo en cada hora que pasa lo cierto de esta frase:{' '}
           <span className="italic font-semibold text-[#29252E]/90">
-            Un día sin ti dura tres otoños.
+            Un día sin ti dura tres otoños
           </span>
         </p>
       </div>
