@@ -8,7 +8,8 @@ import {
   query,
 } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, CheckCheck, Pin, X } from 'lucide-react';
+import { Check, CheckCheck, X } from 'lucide-react';
+import { FinePinIcon } from '../components/BotanicalIcons';
 import { db } from '../firebase/config';
 import { OperationType, handleFirestoreError } from '../firebase/errorHandler';
 import {
@@ -398,7 +399,7 @@ export const WallPage: React.FC<WallPageProps> = ({
               disabled={!draft.trim() || submitting}
               className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#29252E] text-[#F7F4EF] text-sm font-medium hover:bg-[#3A3540] disabled:opacity-40 disabled:cursor-not-allowed transition min-h-[44px]"
             >
-              <Pin className="w-4 h-4" />
+              <FinePinIcon className="w-4 h-4" />
               {submitting ? 'Pegando…' : 'Pegar en la pared'}
             </button>
           </div>

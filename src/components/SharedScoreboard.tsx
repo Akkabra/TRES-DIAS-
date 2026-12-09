@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Trophy } from 'lucide-react';
+import { SunMedallionIcon } from './BotanicalIcons';
 import type { PlayerScoreSummary } from '../hooks/useSharedGameStats';
 import type { Invitation } from '../types';
 
@@ -81,7 +81,7 @@ export const SharedScoreboard: React.FC<SharedScoreboardProps> = ({
           </h3>
         </div>
         <span className="p-2.5 rounded-2xl bg-[#F8E8A8]/70 text-[#29252E] shrink-0">
-          <Trophy className="w-4 h-4" />
+          <SunMedallionIcon className="w-4 h-4" />
         </span>
       </div>
 

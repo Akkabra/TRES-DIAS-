@@ -3,20 +3,22 @@ import type { User } from 'firebase/auth';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Archive,
-  CalendarHeart,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
-  Gamepad2,
   Link2,
-  Mail,
-  MapPin,
   RotateCcw,
-  Sparkles,
-  StickyNote,
 } from 'lucide-react';
 import { AcceptanceButton } from '../components/AcceptanceButton';
+import {
+  ButterflyNavIcon,
+  CompassPointIcon,
+  DateLeafIcon,
+  PaperNoteIcon,
+  SealedLetterIcon,
+  SproutLeafIcon,
+  SunDialIcon,
+} from '../components/BotanicalIcons';
 import { Counter } from '../components/Counter';
 import { NotificationPermissionBanner } from '../components/NotificationPrompt';
 import {
@@ -188,12 +190,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   const renderPostDateCard = () => (
     <div className="w-full max-w-md rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 text-center space-y-4 shadow-[0_12px_32px_-20px_rgba(41,37,46,0.16)]">
       <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#29252E]/60">
-        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-        <span>Cita vivida · Salida N.º {Math.max(1, completedCount)}</span>
+        <SproutLeafIcon className="w-3.5 h-3.5 text-[#3F7050]" />
+        <span>Encuentro realizado · N.º {Math.max(1, completedCount)}</span>
       </div>
 
       <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#29252E]">
-        Un recuerdo más juntos
+        Gracias por darnos este tiempo
       </h2>
 
       {plan && (
@@ -217,7 +219,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => setEditingReflection(true)}
             className="text-xs font-medium text-[#29252E]/60 hover:text-[#29252E] underline underline-offset-4 min-h-[32px]"
           >
-            Editar recuerdo
+            Editar nota
           </button>
         </motion.div>
       ) : (
@@ -226,7 +228,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             htmlFor="date-reflection-input"
             className="block text-xs font-medium text-[#29252E]/70 text-center"
           >
-            Guarden una frase corta de esta cita
+            Dejen una nota breve sobre lo que hablaron
           </label>
           <textarea
             id="date-reflection-input"
@@ -234,7 +236,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             maxLength={240}
             value={reflectionInput}
             onChange={(e) => setReflectionInput(e.target.value)}
-            placeholder="¿Qué momento de la cita quieres recordar?"
+            placeholder="Algo importante de esta conversación..."
             className="w-full rounded-2xl bg-[#F7F4EF] border border-[#29252E]/12 px-3.5 py-2.5 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/35 resize-none"
           />
           <div className="flex items-center justify-end gap-2">
@@ -256,7 +258,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               disabled={savingReflection || !reflectionInput.trim()}
               className="px-4 py-2 rounded-full bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-xs font-semibold text-[#29252E] transition min-h-[40px] disabled:opacity-50"
             >
-              {savingReflection ? 'Guardando…' : 'Guardar recuerdo'}
+              {savingReflection ? 'Guardando…' : 'Guardar nota'}
             </motion.button>
           </div>
         </form>
@@ -274,7 +276,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => onNavigate('wall')}
             className="px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] hover:bg-[#F8E8A8]/45 border border-[#29252E]/10 text-xs font-medium text-[#29252E] transition inline-flex items-center justify-center gap-1.5 min-h-[44px]"
           >
-            <StickyNote className="w-3.5 h-3.5" />
+            <PaperNoteIcon className="w-3.5 h-3.5" />
             <span>Ir a notas</span>
           </motion.button>
           <motion.button
@@ -283,8 +285,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => onNavigate('distractions')}
             className="px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] hover:bg-[#D5C2F0]/45 border border-[#29252E]/10 text-xs font-medium text-[#29252E] transition inline-flex items-center justify-center gap-1.5 min-h-[44px]"
           >
-            <Gamepad2 className="w-3.5 h-3.5" />
-            <span>Jugar juntos</span>
+            <ButterflyNavIcon className="w-3.5 h-3.5" />
+            <span>Minijuegos</span>
           </motion.button>
         </div>
 
@@ -296,8 +298,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => void handleStartNextCycle(true)}
             className="w-full px-6 py-3 rounded-full bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition inline-flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60"
           >
-            <CalendarHeart className="w-4 h-4" />
-            <span>{actionBusy ? 'Preparando…' : 'Planear la siguiente cita'}</span>
+            <DateLeafIcon className="w-4 h-4" />
+            <span>{actionBusy ? 'Preparando…' : 'Dejar abierta otra invitación'}</span>
           </motion.button>
         ) : (
           <div className="space-y-2">
@@ -308,12 +310,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onNavigate('letter')}
                 className="w-full px-5 py-2.5 rounded-full border border-[#29252E]/15 bg-white text-xs font-medium text-[#29252E] hover:bg-[#F7F4EF] transition inline-flex items-center justify-center gap-1.5 min-h-[42px]"
               >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Volver a leer la carta</span>
+                <SealedLetterIcon className="w-3.5 h-3.5" />
+                <span>Volver a leer la invitación</span>
               </motion.button>
             )}
             <p className="text-xs text-[#29252E]/55">
-              Cuando prepare la próxima salida, recibirás una nueva carta aquí.
+              Si algún día hace falta volver a hablar, aquí voy a estar.
             </p>
           </div>
         )}
@@ -324,7 +326,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const renderConfirmedUpcomingCard = () => (
     <div className="w-full max-w-md rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 text-center space-y-4">
       <p className="text-[11px] uppercase tracking-[0.18em] text-[#29252E]/55">
-        Cita confirmada · Carta enviada
+        Encuentro confirmado · Invitación enviada
       </p>
 
       {plan ? (
@@ -334,18 +336,18 @@ export const HomePage: React.FC<HomePageProps> = ({
           </h2>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#29252E]/70">
             <span className="inline-flex items-center gap-1 capitalize">
-              <Clock className="w-3.5 h-3.5" />
+              <SunDialIcon className="w-3.5 h-3.5" />
               {formatReadableDate(plan.date)} · {plan.time}
             </span>
             <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" />
+              <CompassPointIcon className="w-3.5 h-3.5" />
               {plan.meetingPoint}
             </span>
           </div>
         </>
       ) : (
         <h2 className="font-editorial text-2xl font-semibold text-[#29252E]">
-          Todo listo para su encuentro
+          Todo listo para vernos y hablar
         </h2>
       )}
 
@@ -356,8 +358,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           onClick={() => onNavigate('letter')}
           className="flex-1 px-5 py-3 rounded-full bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-xs sm:text-sm font-semibold text-[#29252E] transition inline-flex items-center justify-center gap-2 min-h-[46px]"
         >
-          <Mail className="w-4 h-4" />
-          <span>Abrir carta</span>
+          <SealedLetterIcon className="w-4 h-4" />
+          <span>Abrir invitación</span>
         </motion.button>
 
         {role === 'organizer' && (
@@ -367,8 +369,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => onNavigate('planning')}
             className="flex-1 px-5 py-3 rounded-full border border-[#29252E]/15 bg-white hover:bg-[#F7F4EF] text-xs sm:text-sm font-medium text-[#29252E] transition inline-flex items-center justify-center gap-2 min-h-[46px]"
           >
-            <CalendarHeart className="w-4 h-4" />
-            <span>Planificación</span>
+            <DateLeafIcon className="w-4 h-4" />
+            <span>Detalles</span>
           </motion.button>
         )}
       </div>
@@ -382,7 +384,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           className="w-full px-5 py-2.5 rounded-full bg-[#F8E8A8] hover:brightness-95 text-xs font-semibold text-[#29252E] transition inline-flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-60"
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>{actionBusy ? 'Actualizando…' : 'Ya tuvimos nuestra cita'}</span>
+          <span>{actionBusy ? 'Actualizando…' : 'Ya nos vimos'}</span>
         </motion.button>
       </div>
     </div>
@@ -432,8 +434,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {invitation.status === 'accepted' && (
                     <p className="text-xs text-[#29252E]/55 text-center max-w-sm">
                       {completedCount > 0
-                        ? `Salidas vividas juntos · ${completedCount}. Preparando la siguiente carta…`
-                        : 'Está preparando los detalles de la cita en su carta digital…'}
+                        ? `Nos hemos visto ${completedCount} ${completedCount === 1 ? 'vez' : 'veces'}. Estoy preparando los detalles para volver a vernos…`
+                        : 'Ya recibí tu sí; estoy preparando el lugar y la hora para hablar con calma…'}
                     </p>
                   )}
                 </>
@@ -449,10 +451,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     Esperando vinculación
                   </p>
                   <h2 className="font-editorial text-2xl font-semibold text-[#29252E]">
-                    Comparte este código con tu invitada
+                    Comparte este código con ella
                   </h2>
                   <p className="text-xs text-[#29252E]/65 leading-relaxed">
-                    Ella deberá aceptar la vinculación voluntariamente desde su teléfono antes de ver la invitación.
+                    En lugar de insistir cada día, cuando decida entrar podrá decidir libremente si quiere salir a hablar.
                   </p>
 
                   <div className="py-3 px-5 rounded-2xl bg-[#F7F4EF] border border-[#29252E]/10 inline-flex items-center gap-3">
@@ -493,16 +495,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <span className="font-medium text-[#29252E]">
                       {invitation.invitedName || 'Invitada'}
                     </span>
-                    {completedCount > 0 ? ` · Salidas vividas: ${completedCount}` : ''}
+                    {completedCount > 0 ? ` · Encuentros realizados: ${completedCount}` : ''}
                   </p>
 
                   {invitation.status === 'pending' && (
                     <>
                       <h2 className="font-editorial text-2xl font-semibold text-[#29252E]">
-                        Esperando su respuesta
+                        La puerta sigue abierta
                       </h2>
                       <p className="text-xs text-[#29252E]/65 leading-relaxed">
-                        El panel de planificación se desbloqueará automáticamente cuando acepte la invitación.
+                        Sin insistir todos los días: cuando ella lo decida, podrá tocar «Sí, tengamos una cita» desde su pantalla.
                       </p>
                     </>
                   )}
@@ -510,12 +512,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {invitation.status === 'accepted' && (
                     <>
                       <p className="text-xs uppercase tracking-[0.2em] text-[#29252E]/60">
-                        ACEPTO, SALGAMOS
+                        SÍ, TENGAMOS UNA CITA
                       </p>
                       <h2 className="font-editorial text-3xl font-semibold text-[#29252E]">
                         {completedCount > 0
-                          ? '¿Planeamos la próxima salida?'
-                          : '¡Aceptó la invitación!'}
+                          ? '¿Preparamos el próximo encuentro?'
+                          : 'Aceptó salir a conversar'}
                       </h2>
                       <div className="pt-2 flex flex-col sm:flex-row gap-2.5 justify-center">
                         <motion.button
@@ -524,8 +526,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                           onClick={() => onNavigate('planning')}
                           className="px-6 py-3 rounded-full bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition inline-flex items-center justify-center gap-2 min-h-[48px]"
                         >
-                          <CalendarHeart className="w-4 h-4" />
-                          <span>{plan ? 'Continuar borrador' : 'Planificar salida'}</span>
+                          <DateLeafIcon className="w-4 h-4" />
+                          <span>{plan ? 'Continuar borrador' : 'Preparar encuentro'}</span>
                         </motion.button>
                       </div>
                     </>
@@ -534,11 +536,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {invitation.status === 'declined' && (
                     <>
                       <h2 className="font-editorial text-2xl font-medium text-[#29252E]">
-                        Invitación declinada
+                        Hoy prefiere no hablar todavía
                       </h2>
                       <p className="text-xs text-[#29252E]/65 leading-relaxed">
-                        Ha elegido declinar esta invitación por ahora. El contador sigue sincronizado
-                        entre ambos.
+                        Su decisión queda respetada sin presiones. El contador sigue marcando el tiempo desde la separación.
                       </p>
                       <motion.button
                         type="button"
@@ -548,7 +549,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="px-5 py-2.5 rounded-full bg-[#F8E8A8] text-xs font-semibold text-[#29252E] hover:brightness-95 transition inline-flex items-center justify-center gap-1.5 min-h-[44px] disabled:opacity-60"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>{actionBusy ? 'Reabriendo…' : 'Reabrir y planear'}</span>
+                        <span>{actionBusy ? 'Reabriendo…' : 'Dejar abierta otra invitación'}</span>
                       </motion.button>
                     </>
                   )}
@@ -560,6 +561,25 @@ export const HomePage: React.FC<HomePageProps> = ({
       </AnimatePresence>
 
       <NotificationPermissionBanner uid={user.uid} email={user.email} role={role} />
+
+      <div className="mt-10 max-w-md mx-auto px-2 text-center">
+        <div className="w-10 h-px bg-[#29252E]/12 mx-auto mb-4" />
+        <p className="font-editorial text-[15px] sm:text-base text-[#29252E]/68 leading-relaxed">
+          Seis años y nuestro bebé merecen hablarse de frente y con calma, no entre preguntas
+          repetidas cada día. Dejo este espacio en paz para cuando tú lo decidas, sabiendo ahora
+          lo cierto de esta frase:{' '}
+          <span className="italic font-semibold text-[#29252E]/90">
+            Un día sin ti dura tres otoños.
+          </span>
+        </p>
+      </div>
+
+      <p
+        aria-label="Dedicatoria discreta"
+        className="mt-6 pb-2 text-center font-editorial italic text-[11px] tracking-[0.14em] text-[#29252E]/26 select-none"
+      >
+        Maria Fernanda Villegas
+      </p>
     </div>
   );
 };

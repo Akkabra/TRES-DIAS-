@@ -154,8 +154,8 @@ export const NotificationPermissionBanner: React.FC<NotificationPermissionBanner
       : status === 'denied'
         ? 'El navegador mantiene bloqueado el permiso para este sitio. Toca el ícono junto a la dirección URL, permite «Notificaciones» y pulsa Comprobar.'
         : role === 'organizer'
-          ? 'Activa los avisos para recibir la notificación «ACEPTO, SALGAMOS» incluso fuera de la app.'
-          : 'Activa los avisos para enterarte en cuanto llegue tu invitación digital.';
+          ? 'Activa los avisos para saber al instante si decide tocar «Sí, tengamos una cita».'
+          : 'Activa los avisos para enterarte cuando haya detalles del encuentro.';
 
   return (
     <div className="w-full max-w-md mt-4 rounded-3xl bg-[#B9D9F5]/25 border border-[#29252E]/10 px-4 sm:px-5 py-3.5 sm:py-4 text-left flex items-start gap-3">

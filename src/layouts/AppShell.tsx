@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { Settings } from 'lucide-react';
+import { PetalDialIcon } from '../components/BotanicalIcons';
 import type {
   AppRole,
   Invitation,
@@ -128,7 +128,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 aria-label="Abrir configuración"
                 className="p-2 rounded-full text-[#29252E]/70 hover:text-[#29252E] hover:bg-[#29252E]/6 transition min-h-[40px] min-w-[40px] flex items-center justify-center"
               >
-                <Settings className="w-4 h-4" />
+                <PetalDialIcon className="w-4 h-4" />
               </button>
             </div>
           </div>

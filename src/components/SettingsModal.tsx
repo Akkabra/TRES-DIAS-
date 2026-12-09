@@ -4,10 +4,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   BellOff,
-  CalendarHeart,
   Check,
   CheckCircle2,
-  Clock3,
   Copy,
   Link2,
   LogOut,
@@ -20,6 +18,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { DateLeafIcon, SunDialIcon } from './BotanicalIcons';
 import {
   isHapticsEnabled,
   isSoundEnabled,
@@ -233,12 +232,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     : invitation.archived
       ? 'Desvinculado'
       : invitation.dateCompletedAt
-        ? 'Cita vivida'
+        ? 'Encuentro realizado'
         : invitation.status === 'accepted'
           ? 'Aceptada'
           : invitation.status === 'declined'
-            ? 'Declinada'
-            : 'Pendiente';
+            ? 'Por ahora no'
+            : 'Puerta abierta';
 
   const inviteShareUrl =
     invitation?.linkCode && typeof window !== 'undefined'
@@ -581,8 +580,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <section className="py-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-[11px] font-semibold text-[#29252E]/60 uppercase tracking-[0.16em]">
-                        <Clock3 className="w-3.5 h-3.5" />
-                        <span>Referencia del contador</span>
+                        <SunDialIcon className="w-3.5 h-3.5" />
+                        <span>Inicio del contador</span>
                       </div>
                       <button
                         type="button"
@@ -686,7 +685,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </span>
                         {completedCount > 0 && (
                           <span className="tabular-nums font-medium text-[#29252E]">
-                            {completedCount} {completedCount === 1 ? 'salida' : 'salidas'}
+                            {completedCount} {completedCount === 1 ? 'encuentro' : 'encuentros'}
                           </span>
                         )}
                       </div>
@@ -731,7 +730,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             className="w-full py-2.5 px-3 rounded-xl bg-[#F8E8A8] hover:brightness-95 text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{cycleBusy ? 'Guardando…' : 'Marcar cita como vivida'}</span>
+                            <span>{cycleBusy ? 'Guardando…' : 'Marcar encuentro realizado'}</span>
                           </button>
                         )}
 
@@ -744,8 +743,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => void handlePlanNextDate()}
                             className="w-full py-2.5 px-3 rounded-xl bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
                           >
-                            <CalendarHeart className="w-3.5 h-3.5" />
-                            <span>{cycleBusy ? 'Abriendo…' : 'Planear siguiente cita'}</span>
+                            <DateLeafIcon className="w-3.5 h-3.5" />
+                            <span>{cycleBusy ? 'Abriendo…' : 'Dejar abierta otra invitación'}</span>
                           </button>
                         )}
 
@@ -779,8 +778,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </p>
                                 <p className="text-[11px] text-rose-800/80 leading-relaxed mt-0.5">
                                   {role === 'organizer'
-                                    ? 'Se cerrará este vínculo compartido y volverás al inicio para emparejar un nuevo código.'
-                                    : 'Saldrás de este vínculo y volverás al inicio para ingresar otro código o crear uno nuevo.'}
+                                    ? 'Se cerrará este espacio actual y volverás al inicio para emparejar un nuevo código.'
+                                    : 'Saldrás de este espacio y volverás al inicio para ingresar otro código o crear uno nuevo.'}
                                 </p>
                               </div>
                             </div>

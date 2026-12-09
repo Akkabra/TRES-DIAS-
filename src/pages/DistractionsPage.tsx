@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Shuffle } from 'lucide-react';
+import { BreezeCurvesIcon } from '../components/BotanicalIcons';
 import { SharedScoreboard } from '../components/SharedScoreboard';
 import { AtrapaGirasoles } from '../games/AtrapaGirasoles';
 import { ElCaminoDelSol } from '../games/ElCaminoDelSol';
@@ -50,7 +50,7 @@ export const DistractionsPage: React.FC<DistractionsPageProps> = ({ user, invita
           onClick={pickRandomOther}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#29252E] bg-[#F8E8A8]/75 hover:bg-[#F8E8A8] rounded-xl border border-[#29252E]/10 transition py-2 px-3 min-h-[40px] whitespace-nowrap shrink-0"
         >
-          <Shuffle className="w-3.5 h-3.5 shrink-0" />
+          <BreezeCurvesIcon className="w-3.5 h-3.5 shrink-0" />
           <span>Otro juego al azar</span>
         </button>
       </div>

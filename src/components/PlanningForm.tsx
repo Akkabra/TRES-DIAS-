@@ -168,14 +168,14 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
       <div className="mb-6 flex items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.18em] text-[#29252E]/50 mb-1">
-            Planificación desbloqueada
+            Invitación aceptada
           </p>
           <h1 className="font-editorial text-3xl font-semibold text-[#29252E]">
-            Organizar nuestra salida
+            Organizar el encuentro
           </h1>
           <p className="mt-1.5 text-sm text-[#29252E]/65">
-            Completa los detalles para generar la carta digital que recibirá{' '}
-            {invitation.invitedName || 'tu invitada'}.
+            Define la hora y el lugar para hablar con calma y envíale la invitación a{' '}
+            {invitation.invitedName || 'ella'}.
           </p>
         </div>
         {existingPlan && (
@@ -228,7 +228,7 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
             htmlFor="plan-restaurant"
             className="block text-xs font-medium text-[#29252E]/75 mb-1.5"
           >
-            3. Nombre del restaurante
+            3. Lugar o cafetería para conversar
           </label>
           <input
             id="plan-restaurant"
@@ -236,7 +236,7 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
             maxLength={120}
             value={values.restaurant}
             onChange={(e) => updateField('restaurant', e.target.value)}
-            placeholder="Ej. Bistro del Jardín"
+            placeholder="Ej. Café tranquilo del parque"
             className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/12 px-3.5 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40"
             required
           />
@@ -247,7 +247,7 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
             htmlFor="plan-address"
             className="block text-xs font-medium text-[#29252E]/75 mb-1.5"
           >
-            4. Dirección del restaurante
+            4. Dirección del lugar
           </label>
           <input
             id="plan-address"
@@ -266,7 +266,7 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
             htmlFor="plan-meeting"
             className="block text-xs font-medium text-[#29252E]/75 mb-1.5"
           >
-            5. Lugar donde recogerla o punto de encuentro
+            5. Punto de encuentro o si paso por ti
           </label>
           <input
             id="plan-meeting"
@@ -274,7 +274,7 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
             maxLength={200}
             value={values.meetingPoint}
             onChange={(e) => updateField('meetingPoint', e.target.value)}
-            placeholder="Ej. Paso por ti a tu casa / Nos vemos en..."
+            placeholder="Ej. Nos vemos ahí directo / Paso por ti si prefieres"
             className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/12 px-3.5 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40"
             required
           />
@@ -293,7 +293,7 @@ export const PlanningForm: React.FC<PlanningFormProps> = ({
             maxLength={1000}
             value={values.personalMessage}
             onChange={(e) => updateField('personalMessage', e.target.value)}
-            placeholder="Escribe unas líneas sinceras para acompañar la invitación..."
+            placeholder="Escribe con calma y sinceridad para acompañar esta invitación..."
             className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/12 px-3.5 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40 resize-none"
             required
           />

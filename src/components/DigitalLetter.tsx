@@ -1,6 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Calendar, CheckCircle2, Clock, MapPin, Navigation, Utensils } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import {
+  CaféCupIcon,
+  CompassPointIcon,
+  DateLeafIcon,
+  SunDialIcon,
+} from './BotanicalIcons';
 import type { Invitation, Plan, PlanFormValues } from '../types';
 import { formatReadableDate } from '../utils/timeUtils';
 
@@ -55,7 +61,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
             </p>
           )}
           <h2 className="font-editorial text-2xl sm:text-4xl font-semibold text-[#29252E]">
-            Una invitación especial
+            Una invitación para vernos
           </h2>
           <div className="mt-3.5 sm:mt-4 w-16 h-px bg-[#29252E]/15" />
         </div>
@@ -64,7 +70,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-[#29252E]/8">
             <div className="flex items-start gap-3 min-w-0">
               <span className="mt-0.5 p-2 rounded-xl bg-[#F8E8A8]/55 text-[#29252E] shrink-0">
-                <Calendar className="w-4 h-4" />
+                <DateLeafIcon className="w-4 h-4" />
               </span>
               <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-wider text-[#29252E]/50">Fecha</p>
@@ -76,7 +82,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
 
             <div className="flex items-start gap-3 min-w-0">
               <span className="mt-0.5 p-2 rounded-xl bg-[#B9D9F5]/55 text-[#29252E] shrink-0">
-                <Clock className="w-4 h-4" />
+                <SunDialIcon className="w-4 h-4" />
               </span>
               <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-wider text-[#29252E]/50">Hora</p>
@@ -87,10 +93,10 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
 
           <div className="flex items-start gap-3 py-2 border-b border-[#29252E]/8">
             <span className="mt-0.5 p-2 rounded-xl bg-[#D5C2F0]/45 text-[#29252E] shrink-0">
-              <Utensils className="w-4 h-4" />
+              <CaféCupIcon className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-[#29252E]/50">Restaurante</p>
+              <p className="text-[11px] uppercase tracking-wider text-[#29252E]/50">Lugar</p>
               <p className="font-editorial text-xl font-semibold text-[#29252E] mt-0.5 break-words">
                 {data.restaurant}
               </p>
@@ -99,7 +105,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
 
           <div className="flex items-start gap-3 py-2 border-b border-[#29252E]/8">
             <span className="mt-0.5 p-2 rounded-xl bg-[#B9D9F5]/45 text-[#29252E] shrink-0">
-              <MapPin className="w-4 h-4" />
+              <CompassPointIcon className="w-4 h-4" />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-[#29252E]/50">Dirección</p>
@@ -109,7 +115,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
 
           <div className="flex items-start gap-3 py-2 border-b border-[#29252E]/8">
             <span className="mt-0.5 p-2 rounded-xl bg-[#F8E8A8]/50 text-[#29252E] shrink-0">
-              <Navigation className="w-4 h-4" />
+              <CompassPointIcon className="w-4 h-4" />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-[#29252E]/50">
@@ -149,7 +155,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
             <div className="mt-4 w-full rounded-2xl bg-white/70 border border-[#29252E]/10 px-4 py-3.5 text-center space-y-1.5">
               <p className="text-[11px] uppercase tracking-[0.18em] text-[#29252E]/60 inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Cita vivida · Salida N.º {Math.max(1, datesCount ?? 1)}</span>
+                <span>Encuentro realizado · N.º {Math.max(1, datesCount ?? 1)}</span>
               </p>
               {dateReflection && (
                 <p className="font-editorial text-base italic text-[#29252E]/85">
@@ -168,7 +174,7 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
               className="mt-5 px-5 py-2.5 rounded-full bg-[#F8E8A8] hover:brightness-95 text-xs font-semibold text-[#29252E] transition min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{markingCompleted ? 'Guardando…' : 'Ya tuvimos nuestra cita'}</span>
+              <span>{markingCompleted ? 'Guardando…' : 'Ya nos vimos'}</span>
             </motion.button>
           )}
         </div>

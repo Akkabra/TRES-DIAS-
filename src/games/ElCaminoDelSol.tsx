@@ -5,11 +5,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  Compass,
   RotateCcw,
   RotateCw,
-  Sparkles,
 } from 'lucide-react';
+import { CompassPointIcon, SproutLeafIcon } from '../components/BotanicalIcons';
 import { saveGameResult } from '../services/invitationService';
 import {
   CAMINO_LEVELS,
@@ -428,7 +427,7 @@ export const ElCaminoDelSol: React.FC<ElCaminoDelSolProps> = ({
 
                   {/* Crystal */}
                   {isRevealed && !isSun && tile === 'crystal' && (
-                    <Sparkles className="w-5 h-5 text-[#2563EB] animate-pulse" />
+                    <SproutLeafIcon className="w-5 h-5 text-[#2563EB]" />
                   )}
 
                   {/* Sleeping / Blooming Sunflower Bud */}
@@ -522,7 +521,7 @@ export const ElCaminoDelSol: React.FC<ElCaminoDelSolProps> = ({
               onClick={startNewRun}
               className="mt-6 inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition min-h-[48px]"
             >
-              <Compass className="w-4 h-4" />
+              <CompassPointIcon className="w-4 h-4" />
               <span>Explorar nivel 1</span>
             </button>
           </div>

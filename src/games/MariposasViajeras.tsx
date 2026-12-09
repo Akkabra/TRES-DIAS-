@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ArrowRight, Heart, Magnet, RotateCcw, Shield, Sparkles, Wind } from 'lucide-react';
+import { ArrowRight, Heart, RotateCcw } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import {
+  BreezeCurvesIcon,
+  PetalShieldIcon,
+  SproutLeafIcon,
+} from '../components/BotanicalIcons';
 import { saveGameResult } from '../services/invitationService';
 import {
   checkCircleCollision,
@@ -1815,7 +1820,7 @@ export const MariposasViajeras: React.FC<MariposasViajerasProps> = ({
                       }`}
                     />
                   ))}
-                  {hasShield && <Shield className="w-3.5 h-3.5 text-[#3F7050] fill-[#9CD6BE]/50 ml-0.5" />}
+                  {hasShield && <PetalShieldIcon className="w-3.5 h-3.5 text-[#3F7050] ml-0.5" />}
                 </div>
               </div>
             </>
@@ -1868,13 +1873,13 @@ export const MariposasViajeras: React.FC<MariposasViajerasProps> = ({
               <div className="flex items-center gap-2.5 bg-[#F7F4EF]/82 backdrop-blur-xs border border-[#29252E]/10 rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-[#29252E] tabular-nums">
                 {magnetSec > 0 && (
                   <span className="inline-flex items-center gap-1 text-[#2B6CB8]">
-                    <Magnet className="w-3.5 h-3.5" />
+                    <BreezeCurvesIcon className="w-3.5 h-3.5" />
                     {magnetSec}s
                   </span>
                 )}
                 {hasShield && (
                   <span className="inline-flex items-center gap-1 text-[#3F7050]">
-                    <Shield className="w-3.5 h-3.5" />
+                    <PetalShieldIcon className="w-3.5 h-3.5" />
                     Escudo
                   </span>
                 )}
@@ -2014,9 +2019,9 @@ export const MariposasViajeras: React.FC<MariposasViajerasProps> = ({
               style={{ width: `${dashReadyPct}%` }}
             />
             {dashReadyPct >= 100 ? (
-              <Sparkles className="w-4 h-4 relative z-10 text-[#2B6CB8]" />
+              <SproutLeafIcon className="w-4 h-4 relative z-10 text-[#2B6CB8]" />
             ) : (
-              <Wind className="w-4 h-4 relative z-10 text-[#29252E]/55" />
+              <BreezeCurvesIcon className="w-4 h-4 relative z-10 text-[#29252E]/55" />
             )}
             <span className="relative z-10">
               {dashReadyPct >= 100

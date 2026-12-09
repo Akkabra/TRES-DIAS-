@@ -60,12 +60,12 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
         </div>
 
         <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#29252E] mt-6">
-          ¡Tenemos una cita!
+          ¡Sí, tengamos una cita!
         </h2>
         <p className="mt-2 text-sm text-[#29252E]/70 max-w-xs leading-relaxed">
           {invitation.planSent
-            ? 'Tu invitación digital ya está lista en la pestaña Invitación.'
-            : 'Tu respuesta fue enviada con éxito. Pronto llegará tu invitación.'}
+            ? 'Ya te dejé los detalles para vernos en la pestaña Invitación.'
+            : 'Ya me llegó tu sí. En cuanto tenga el lugar y la hora, lo verás en Invitación.'}
         </p>
       </motion.div>
     );
@@ -79,10 +79,10 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
         className="mt-8 max-w-sm mx-auto text-center rounded-3xl bg-white/60 border border-[#29252E]/10 px-6 py-5"
       >
         <p className="font-editorial text-xl font-medium text-[#29252E]">
-          Respuesta registrada con calma
+          Hoy todavía no
         </p>
         <p className="mt-1.5 text-xs text-[#29252E]/65 leading-relaxed">
-          Has elegido declinar esta invitación por ahora. El espacio y sus distracciones siguen abiertos para ti.
+          Respeto tu espacio. Si algún día sientes ganas de que hablemos, aquí voy a seguir.
         </p>
       </motion.div>
     );
@@ -98,13 +98,13 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-[#F8E8A8] text-[#29252E] border border-[#29252E]/10 flex flex-col items-center justify-center p-5 sm:p-6 text-center animate-gentle-breathe transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#29252E]"
+          className="relative w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-[#F8E8A8] text-[#29252E] border border-[#29252E]/10 flex flex-col items-center justify-center p-5 sm:p-6 text-center animate-gentle-breathe transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#29252E]"
         >
           <span className="font-editorial text-xl sm:text-2xl font-semibold leading-snug">
-            ¿Aceptamos la invitación?
+            Sí, tengamos una cita
           </span>
-          <span className="mt-2 text-[11px] tracking-wide text-[#29252E]/65">
-            Toca para responder
+          <span className="mt-2 text-[11px] tracking-wide text-[#29252E]/65 leading-tight">
+            Tócalo cuando quieras hablar
           </span>
         </button>
       </div>
@@ -143,10 +143,10 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
               />
 
               <h3 className="font-editorial text-2xl font-semibold text-[#29252E]">
-                Tu respuesta es completamente tuya
+                Esta vez no te voy a insistir
               </h3>
               <p className="mt-2 text-xs text-[#29252E]/65 leading-relaxed">
-                Puedes aceptar, declinar o simplemente cerrar esta ventana y pensarlo con tranquilidad.
+                En lugar de pedirte todos los días que salgamos a hablar las cosas, te dejo este espacio para cuando sientas que es buen momento.
               </p>
 
               {errorMsg && <p className="mt-3 text-xs text-rose-700">{errorMsg}</p>}
@@ -158,7 +158,7 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
                   onClick={() => void handleDecision('accepted')}
                   className="w-full py-3.5 rounded-2xl bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition min-h-[48px]"
                 >
-                  {submitting ? 'Registrando…' : 'Aceptar invitación'}
+                  {submitting ? 'Registrando…' : 'Sí, tengamos una cita'}
                 </button>
 
                 <button
@@ -167,7 +167,7 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
                   onClick={() => void handleDecision('declined')}
                   className="w-full py-3 rounded-2xl bg-white/75 border border-[#29252E]/12 text-sm font-medium text-[#29252E]/80 hover:bg-white transition min-h-[44px]"
                 >
-                  Rechazar invitación
+                  Todavía no
                 </button>
 
                 <button
@@ -176,7 +176,7 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
                   onClick={() => setModalOpen(false)}
                   className="w-full py-2.5 text-xs text-[#29252E]/55 hover:text-[#29252E] transition min-h-[40px]"
                 >
-                  Dejar sin responder por ahora
+                  Pensarlo con calma
                 </button>
               </div>
             </motion.div>

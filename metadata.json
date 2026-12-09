@@ -1,6 +1,6 @@
 {
   "name": "一日三秋",
-  "description": "Un espacio privado y minimalista para compartir el tiempo transcurrido, responder a una invitación especial y planear una salida.",
+  "description": "Desde que terminamos nuestra relación de seis años y todo lo que quedó con nuestro bebé, dejé de insistir todos los días. Aquí tienes la oportunidad de decirme «Sí, tengamos una cita» cuando tú quieras.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

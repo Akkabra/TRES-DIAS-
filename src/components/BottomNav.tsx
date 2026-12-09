@@ -1,6 +1,13 @@
 import React from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { CalendarHeart, Clock, Mail, Settings, Sparkles, StickyNote } from 'lucide-react';
+import {
+  ButterflyNavIcon,
+  DateLeafIcon,
+  PaperNoteIcon,
+  PetalDialIcon,
+  SealedLetterIcon,
+  SunDialIcon,
+} from './BotanicalIcons';
 import { triggerHaptic } from '../games/soundEffects';
 import type { AppRole, Invitation, NavTab, Plan } from '../types';
 
@@ -68,21 +75,21 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       id: 'home',
       label: 'Inicio',
       renderIcon: (active) => (
-        <Clock className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+        <SunDialIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
       ),
     },
     {
       id: 'distractions',
       label: 'Juegos',
       renderIcon: (active) => (
-        <Sparkles className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+        <ButterflyNavIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
       ),
     },
     {
       id: 'wall',
       label: 'Notas',
       renderIcon: (active) => (
-        <StickyNote className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+        <PaperNoteIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
       ),
     },
   ];
@@ -93,7 +100,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         id: 'letter',
         label: 'Invitación',
         renderIcon: (active) => (
-          <Mail className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+          <SealedLetterIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
         ),
       });
     }
@@ -103,7 +110,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         id: 'planning',
         label: 'Planificar',
         renderIcon: (active) => (
-          <CalendarHeart className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+          <DateLeafIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
         ),
       });
     }
@@ -112,7 +119,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         id: 'letter',
         label: 'Invitación',
         renderIcon: (active) => (
-          <Mail className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+          <SealedLetterIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
         ),
       });
     }
@@ -122,7 +129,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     id: 'settings',
     label: 'Ajustes',
     renderIcon: (active) => (
-      <Settings className="w-5 h-5" strokeWidth={active ? 2.2 : 1.85} />
+      <PetalDialIcon className="w-5 h-5" strokeWidth={active ? 2.05 : 1.65} />
     ),
   });
 

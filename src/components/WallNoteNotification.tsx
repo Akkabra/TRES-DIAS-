@@ -1,6 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Pin, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
+import { FinePinIcon } from './BotanicalIcons';
 import type { NotificationEvent } from '../types';
 
 interface WallNoteNotificationProps {
@@ -37,16 +38,15 @@ export const WallNoteNotification: React.FC<WallNoteNotificationProps> = ({
 
             <div className="flex items-start gap-3">
               <motion.div
-                animate={{ scale: [1, 1.12, 1], rotate: [0, -6, 6, 0] }}
+                animate={{ scale: [1, 1.08, 1], rotate: [0, -5, 5, 0] }}
                 transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1.4, ease: 'easeInOut' }}
                 className="w-10 h-10 rounded-xl bg-[#29252E] text-[#F8E8A8] flex items-center justify-center shrink-0 shadow-xs mt-0.5"
               >
-                <Pin className="w-4 h-4" />
+                <FinePinIcon className="w-4 h-4" />
               </motion.div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-[#B86243] animate-pulse shrink-0" />
                   <p className="text-[11px] uppercase tracking-[0.14em] text-[#29252E]/70 font-semibold truncate">
                     {alert.title}
                   </p>

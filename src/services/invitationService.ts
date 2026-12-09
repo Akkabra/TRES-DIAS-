@@ -260,7 +260,7 @@ export async function respondToInvitation(
       senderId: user.uid,
       type: 'INVITATION_ACCEPTED',
       title: '一日三秋',
-      body: 'ACEPTO, SALGAMOS',
+      body: 'Sí, tengamos una cita',
       read: false,
       createdAt: serverTimestamp(),
     });
@@ -388,8 +388,8 @@ export async function sendFinalLetter(
       recipientId: invitation.invitedUserId,
       senderId: user.uid,
       type: 'LETTER_SENT',
-      title: 'Una invitación especial',
-      body: 'Tienes una nueva invitación digital en 一日三秋.',
+      title: 'Invitación para vernos',
+      body: 'Tienes los detalles de nuestro encuentro en 一日三秋.',
       read: false,
       createdAt: serverTimestamp(),
     });
@@ -447,9 +447,9 @@ export async function markDateCompleted(
       recipientId,
       senderId: user.uid,
       type: 'DATE_COMPLETED',
-      title: 'Cita realizada',
+      title: 'Encuentro realizado',
       body: sanitizeText(
-        `${senderName} marcó la cita como vivida. Ya pueden guardar un recuerdo o planear la siguiente.`,
+        `${senderName} marcó el encuentro como realizado. Pueden dejar una nota o mantener abierta otra invitación.`,
         240
       ),
       read: false,

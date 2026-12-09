@@ -1,6 +1,13 @@
 import React from 'react';
 import { motion, MotionConfig } from 'motion/react';
-import { ArrowRight, CalendarHeart, Clock3, Gamepad2, Mail, StickyNote } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import {
+  ButterflyNavIcon,
+  DateLeafIcon,
+  PaperNoteIcon,
+  SealedLetterIcon,
+  SunDialIcon,
+} from '../components/BotanicalIcons';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 
 interface AuthPageProps {
@@ -61,7 +68,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 className="lg:col-span-7 text-center lg:text-left"
               >
                 <p className="text-[11px] uppercase tracking-[0.22em] text-[#29252E]/55">
-                  Espacio privado · Dos personas
+                  Para ti · Sin seguir insistiendo
                 </p>
 
                 <h1 className="mt-3 font-editorial text-4xl sm:text-5xl lg:text-[3.4rem] font-semibold text-[#29252E] leading-[1.08] tracking-tight">
@@ -69,10 +76,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <span className="italic font-normal text-[#29252E]/85">tres otoños.</span>
                 </h1>
 
-                <p className="mt-4 text-sm sm:text-base text-[#29252E]/70 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                  Un rincón íntimo para contar el tiempo desde que empezó nuestra historia,
-                  planear cada salida con una carta digital, pegar notas en la pared y jugar juntos
-                  mientras llega el próximo encuentro.
+                <p className="mt-4 text-sm sm:text-base text-[#29252E]/72 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                  Este reloj cuenta cada segundo desde que terminamos nuestra relación de seis años
+                  y nos quedó nuestro bebé. Desde entonces te he pedido muchas veces salir a hablar las
+                  cosas y sentí que solo perdía el tiempo; por eso hice este lugar, para dejar de
+                  buscarte todos los días y poner en tus manos ese botón para cuando quieras decirme{' '}
+                  <span className="font-medium text-[#29252E]">«Sí, tengamos una cita»</span>.
                 </p>
 
                 {pendingCode && (
@@ -84,7 +93,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   >
                     Tienes el código{' '}
                     <span className="font-mono font-semibold tracking-wider">{pendingCode}</span>{' '}
-                    listo. Inicia sesión con Google para vincularlo.
+                    listo. Entra con Google para abrir lo que te dejé aquí.
                   </motion.div>
                 )}
 
@@ -102,7 +111,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     onClick={() => void onSignIn()}
                     className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#F8E8A8] text-[#29252E] text-sm font-semibold hover:brightness-95 transition shadow-xs min-h-[48px] inline-flex items-center justify-center gap-2.5 whitespace-nowrap"
                   >
-                    <span>{signingIn ? 'Abriendo sesión…' : 'Continuar con Google'}</span>
+                    <span>{signingIn ? 'Abriendo sesión…' : 'Entrar con Google'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </motion.button>
 
@@ -111,16 +120,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     whileTap={{ scale: 0.97 }}
                     className="w-full sm:w-auto px-6 py-3.5 rounded-full border border-[#29252E]/15 bg-white/65 hover:bg-white text-[#29252E]/80 text-sm font-medium transition min-h-[48px] inline-flex items-center justify-center whitespace-nowrap"
                   >
-                    Qué incluye el espacio
+                    Por qué hice esto
                   </motion.a>
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 text-xs text-[#29252E]/50">
-                  <span>Acceso privado con Google</span>
+                  <span>Solo tú y yo</span>
                   <span aria-hidden="true">·</span>
-                  <span>Sincronizado en tiempo real</span>
+                  <span>A tu ritmo</span>
                   <span aria-hidden="true">·</span>
-                  <span>Instalable en Android e iPhone</span>
+                  <span>Cuando tú decidas</span>
                 </div>
               </motion.div>
 
@@ -141,7 +150,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <div className="flex flex-col items-center text-center pt-2">
                     <motion.img
                       src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
-                      alt="Girasol feliz con gafas azules"
+                      alt="Girasol con gafas azules"
                       animate={{ y: [0, -5, 0] }}
                       transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
                       className="w-40 h-40 sm:w-48 sm:h-48 object-contain"
@@ -149,15 +158,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                     <div className="mt-3 w-full rounded-2xl bg-[#F7F4EF] border border-[#29252E]/8 p-4 text-left space-y-3">
                       <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.16em] text-[#29252E]/50">
-                        <span>Nuestro contador</span>
+                        <span>Desde que terminamos</span>
                         <span className="inline-flex items-center gap-1">
-                          <Clock3 className="w-3 h-3" /> En vivo
+                          <SunDialIcon className="w-3.5 h-3.5" /> Corriendo
                         </span>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 text-center">
                         {[
-                          { value: '108', label: 'Días' },
+                          { value: '120', label: 'Días' },
                           { value: '14', label: 'Horas' },
                           { value: '36', label: 'Minutos' },
                         ].map((unit, idx) => (
@@ -184,10 +193,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                       <div className="pt-1 flex items-center justify-between gap-3 text-xs text-[#29252E]/70">
                         <span className="truncate font-hand text-base text-[#29252E]">
-                          “Nos vemos este sábado”
+                          “Sí, tengamos una cita”
                         </span>
                         <span className="text-[11px] text-[#29252E]/45 shrink-0">
-                          Carta lista
+                          A tu ritmo
                         </span>
                       </div>
                     </div>
@@ -212,41 +221,41 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               >
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.2em] text-[#29252E]/50">
-                    Pensado para dos
+                    Lo que dejé aquí para ti
                   </p>
                   <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#29252E] mt-1">
-                    Cada etapa de nuestras salidas en un mismo lugar
+                    Ya no quiero insistirte todos los días
                   </h2>
                 </div>
                 <p className="text-xs text-[#29252E]/55">
-                  Desde el primer código hasta recordar cada cita.
+                  Ahora la decisión es tuya.
                 </p>
               </motion.div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
                   {
-                    icon: <CalendarHeart className="w-5 h-5" />,
+                    icon: <DateLeafIcon className="w-5 h-5" />,
                     bg: 'bg-[#F8E8A8]/70',
-                    title: 'Contador y citas',
-                    body: 'Un reloj compartido que nunca se detiene, y un ciclo completo para invitar, confirmar, vivir la cita, guardar recuerdos y planear la siguiente.',
+                    title: 'Nuestro reloj y tu decisión',
+                    body: 'El contador sigue corriendo desde el momento en que terminamos nuestra relación de seis años. Ya no te voy a pedir todos los días que nos veamos; cuando tú quieras hablar, solo toca «Sí, tengamos una cita».',
                   },
                   {
-                    icon: <Mail className="w-5 h-5" />,
+                    icon: <SealedLetterIcon className="w-5 h-5" />,
                     bg: 'bg-[#B9D9F5]/65',
-                    title: 'Carta digital privada',
-                    body: 'Prepara fecha, lugar, punto de encuentro y un mensaje personal. Al enviar la carta, llega al instante al teléfono de tu invitada.',
+                    title: 'Nuestra cita para hablar',
+                    body: 'Si algún día decides darme ese sí, aquí mismo te dejaré los detalles de dónde y a qué hora vernos para sentarnos a platicar frente a frente y con calma.',
                   },
                   {
                     icon: (
-                      <div className="flex items-center gap-0.5">
-                        <StickyNote className="w-4 h-4" />
-                        <Gamepad2 className="w-4 h-4" />
+                      <div className="flex items-center gap-1">
+                        <PaperNoteIcon className="w-4 h-4" />
+                        <ButterflyNavIcon className="w-4 h-4" />
                       </div>
                     ),
                     bg: 'bg-[#D5C2F0]/60',
-                    title: 'Pared y 5 minijuegos',
-                    body: 'Deja notas rápidas de colores en la pared compartida y suma puntos en cinco minijuegos del girasol elegidos al azar.',
+                    title: 'Notas y un respiro',
+                    body: 'También dejé una pared para dejarnos mensajes cortos si alguna vez hace falta decir algo breve, y unos minijuegos tranquilos para distraernos un momento.',
                   },
                 ].map((card, idx) => (
                   <motion.div
@@ -276,6 +285,30 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 ))}
               </div>
             </div>
+          </section>
+
+          {/* Closing Editorial Reflection */}
+          <section
+            aria-label="Reflexión de cierre"
+            className="max-w-2xl mx-auto px-4 sm:px-8 pb-12 sm:pb-16 text-center"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.48, ease: EASE_OUT_EXPO }}
+              className="pt-2"
+            >
+              <div className="w-12 h-px bg-[#29252E]/18 mx-auto mb-6" />
+              <p className="font-editorial text-lg sm:text-[1.35rem] text-[#29252E]/80 leading-relaxed">
+                Seis años y nuestro bebé merecen hablarse de frente y con calma, no entre preguntas
+                repetidas cada día. Dejo este espacio en paz para cuando tú lo decidas, sabiendo
+                ahora lo cierto de esta frase:{' '}
+                <span className="italic font-semibold text-[#29252E]">
+                  Un día sin ti dura tres otoños.
+                </span>
+              </p>
+            </motion.div>
           </section>
         </main>
 

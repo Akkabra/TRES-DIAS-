@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { SunDialIcon } from './BotanicalIcons';
 import { updateCounterConfig } from '../services/invitationService';
 import type { AppRole, Invitation } from '../types';
 import {
@@ -69,7 +70,7 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
   ];
 
   return (
-    <section aria-label="Contador de tiempo compartido" className="w-full py-2 sm:py-6 text-center">
+    <section aria-label="Contador desde el cierre de etapa" className="w-full py-2 sm:py-6 text-center">
       <div className="flex flex-col items-center">
         <motion.div
           initial={{ opacity: 0, scale: 0.92, y: 8 }}
@@ -147,8 +148,8 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
             onClick={openEditor}
             className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#29252E]/65 hover:text-[#29252E] underline underline-offset-4 decoration-[#29252E]/25 transition py-2 px-3 min-h-[44px]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Configurar fecha inicial y nota</span>
+            <SunDialIcon className="w-3.5 h-3.5" />
+            <span>Configurar fecha de inicio y nota</span>
           </motion.button>
         )}
       </div>
@@ -174,7 +175,7 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
               <div className="w-10 h-1 rounded-full bg-[#29252E]/15 mx-auto mb-3 sm:hidden" />
               <div className="flex items-center justify-between mb-4 sm:mb-5">
                 <h3 className="font-editorial text-2xl font-semibold text-[#29252E]">
-                  Punto de partida
+                  Momento de partida
                 </h3>
                 <button
                   type="button"
@@ -192,7 +193,7 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
                   htmlFor="counter-start-dt"
                   className="block text-xs font-medium text-[#29252E]/75 mb-1.5"
                 >
-                  Fecha y hora de inicio
+                  Fecha y hora en que terminó la relación
                 </label>
                 <input
                   id="counter-start-dt"
@@ -209,7 +210,7 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
                   htmlFor="counter-context-note"
                   className="block text-xs font-medium text-[#29252E]/75 mb-1.5"
                 >
-                  Nota breve de contexto para la invitación
+                  Nota breve visible en la pantalla principal
                 </label>
                 <textarea
                   id="counter-context-note"
@@ -217,7 +218,7 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
                   maxLength={400}
                   value={contextInput}
                   onChange={(e) => setContextInput(e.target.value)}
-                  placeholder="Un pensamiento cálido antes de preguntar..."
+                  placeholder="Ej. Seis años y nuestro bebé merecen hablar con calma cuando tú decidas..."
                   className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/15 px-3.5 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40 resize-none"
                 />
               </div>

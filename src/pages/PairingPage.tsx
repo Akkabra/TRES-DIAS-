@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, KeyRound, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { SproutLeafIcon, TwinLinkIcon } from '../components/BotanicalIcons';
 import {
   acceptLinkCode,
   createInvitationSpace,
@@ -135,10 +136,10 @@ export const PairingPage: React.FC<PairingPageProps> = ({
           className="w-24 h-24 mx-auto mb-3 object-contain"
         />
         <h1 className="font-editorial text-3xl font-semibold text-[#29252E]">
-          Vincular perfiles
+          Entrar a este espacio
         </h1>
         <p className="mt-2 text-sm text-[#29252E]/65 leading-relaxed">
-          Hola, {user.displayName?.split(' ')[0] || 'bienvenida'}. Elige cómo deseas iniciar este espacio compartido.
+          Hola, {user.displayName?.split(' ')[0] || 'bienvenida'}. Si te pasé un código, úsalo aquí para abrir lo que dejé para ti.
         </p>
       </motion.div>
 
@@ -163,14 +164,14 @@ export const PairingPage: React.FC<PairingPageProps> = ({
             >
               <div className="flex items-start gap-3.5">
                 <span className="p-2.5 rounded-2xl bg-[#F8E8A8]/70 text-[#29252E]">
-                  <KeyRound className="w-5 h-5" />
+                  <TwinLinkIcon className="w-5 h-5" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-[#29252E]">
-                    Tengo un código o enlace de invitación
+                    Tengo el código que me enviaste
                   </p>
                   <p className="text-xs text-[#29252E]/60 mt-0.5">
-                    Perfil de invitada · Requiere tu aceptación voluntaria
+                    Entra a nuestro reloj y decide a tu tiempo cuándo hablar
                   </p>
                 </div>
               </div>
@@ -188,14 +189,14 @@ export const PairingPage: React.FC<PairingPageProps> = ({
             >
               <div className="flex items-start gap-3.5">
                 <span className="p-2.5 rounded-2xl bg-[#B9D9F5]/65 text-[#29252E]">
-                  <Sparkles className="w-5 h-5" />
+                  <SproutLeafIcon className="w-5 h-5" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-[#29252E]">
-                    Crear espacio como organizador
+                    Preparar este lugar para ti
                   </p>
                   <p className="text-xs text-[#29252E]/60 mt-0.5">
-                    Genera el contador inicial y el código privado para compartir
+                    Configura la fecha en que terminamos y genera el código
                   </p>
                 </div>
               </div>
@@ -256,13 +257,13 @@ export const PairingPage: React.FC<PairingPageProps> = ({
           ) : (
             <div className="text-center space-y-4">
               <p className="text-xs uppercase tracking-[0.2em] text-[#29252E]/50">
-                Consentimiento de vinculación
+                Antes de entrar
               </p>
               <h2 className="font-editorial text-2xl font-semibold text-[#29252E]">
-                {foundLink.organizerName} te invita a vincularte en 一日三秋
+                {foundLink.organizerName} dejó este espacio abierto para ti en 一日三秋
               </h2>
               <p className="text-xs text-[#29252E]/65 leading-relaxed">
-                Al aceptar, ambos perfiles compartirán el contador de tiempo y podrás responder libremente a la invitación cuando lo desees.
+                Aquí veremos el tiempo desde que terminamos y solo tú tendrás el botón para decidir si un día salimos a hablar las cosas.
               </p>
 
               {errorMsg && <p className="text-xs text-rose-700">{errorMsg}</p>}
@@ -301,10 +302,10 @@ export const PairingPage: React.FC<PairingPageProps> = ({
             className="rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 sm:p-7 space-y-4"
           >
           <p className="font-editorial text-2xl font-semibold text-[#29252E]">
-            Espacio del organizador
+            Preparar nuestro espacio
           </p>
           <p className="text-xs text-[#29252E]/65 leading-relaxed">
-            El contador comenzará en 120 días de separación y podrás ajustar la fecha y hora exactas en cualquier momento.
+            El contador iniciará con una fecha de referencia que podrás ajustar al día y hora exactos en que terminamos.
           </p>
 
           <div>
@@ -312,7 +313,7 @@ export const PairingPage: React.FC<PairingPageProps> = ({
               htmlFor="init-context-note"
               className="block text-xs font-medium text-[#29252E]/75 mb-1.5"
             >
-              Nota breve de contexto (opcional)
+              Unas palabras iniciales para ella (opcional)
             </label>
             <textarea
               id="init-context-note"
@@ -320,7 +321,7 @@ export const PairingPage: React.FC<PairingPageProps> = ({
               maxLength={400}
               value={contextNote}
               onChange={(e) => setContextNote(e.target.value)}
-              placeholder="Ej. Cuatro meses han pasado rápido y lento a la vez. ¿Volvemos a vernos?"
+              placeholder="Ej. Seis años y nuestro bebé merecen una conversación tranquila cuando tú decidas..."
               className="w-full min-w-0 rounded-2xl bg-[#F7F4EF] border border-[#29252E]/15 px-4 py-3 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40 resize-none"
             />
           </div>

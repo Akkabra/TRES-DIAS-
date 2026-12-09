@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { motion } from 'motion/react';
-import { ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
+import { SproutLeafIcon } from '../components/BotanicalIcons';
 import { saveGameResult } from '../services/invitationService';
 import { SunWithBlueGlasses } from './ElCaminoDelSol';
 import {
@@ -284,7 +285,7 @@ export const RecuerdosDeGirasol: React.FC<RecuerdosDeGirasolProps> = ({
                     <MotifGraphic motif={card.motif} />
                   </motion.div>
                 ) : (
-                  <Sparkles className="w-5 h-5 text-[#29252E]/25" />
+                  <SproutLeafIcon className="w-5 h-5 text-[#29252E]/25" />
                 )}
               </motion.button>
             );
