@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { updateCounterConfig } from '../services/invitationService';
 import type { AppRole, Invitation } from '../types';
@@ -12,6 +13,8 @@ interface CounterProps {
   invitation: Invitation;
   role: AppRole;
 }
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
   const startDate = invitation.startTimestamp.toDate();
@@ -58,64 +61,75 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
     }
   };
 
+  const timeUnits = [
+    { label: 'días', value: String(parts.days) },
+    { label: 'horas', value: padTwoDigits(parts.hours) },
+    { label: 'minutos', value: padTwoDigits(parts.minutes) },
+    { label: 'segundos', value: padTwoDigits(parts.seconds) },
+  ];
+
   return (
     <section aria-label="Contador de tiempo compartido" className="w-full py-2 sm:py-6 text-center">
       <div className="flex flex-col items-center">
-        <div className="mb-3 sm:mb-5 relative">
-          <img
-            src="/assets/aistudio/Girasol_sonriente_con__Tres_Oto_os___1__bfeb0523.png"
-            alt="Tres Otoños · 一日三秋"
-            className="w-56 sm:w-72 h-auto object-contain mx-auto"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.92, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+          className="mb-3 sm:mb-5 relative"
+        >
+          <motion.img
+            src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
+            alt="Girasol feliz con gafas azules · 一日三秋"
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="w-36 h-36 sm:w-44 sm:h-44 object-contain mx-auto"
           />
-        </div>
+        </motion.div>
 
-        <p className="text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#29252E]/55 mb-3 sm:mb-4 px-2">
+        <motion.p
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.08, ease: EASE_OUT_EXPO }}
+          className="text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#29252E]/55 mb-3 sm:mb-4 px-2"
+        >
           Un día sin ti dura tres otoños
-        </p>
+        </motion.p>
 
         <div className="flex items-start justify-center gap-1.5 sm:gap-4 max-w-2xl mx-auto px-1">
-          <div className="min-w-[3.1rem] sm:min-w-[4.5rem] flex flex-col items-center">
-            <span className="font-editorial tabular-nums text-[2.25rem] leading-none sm:text-6xl font-medium tracking-tight text-[#29252E]">
-              {parts.days}
-            </span>
-            <span className="text-[10px] sm:text-xs text-[#29252E]/60 mt-1.5">días</span>
-          </div>
-
-          <span className="font-editorial text-2xl sm:text-4xl text-[#29252E]/30 pt-0.5 sm:pt-1.5 px-0.5">
-            :
-          </span>
-
-          <div className="min-w-[3.1rem] sm:min-w-[4.5rem] flex flex-col items-center">
-            <span className="font-editorial tabular-nums text-[2.25rem] leading-none sm:text-6xl font-medium tracking-tight text-[#29252E]">
-              {padTwoDigits(parts.hours)}
-            </span>
-            <span className="text-[10px] sm:text-xs text-[#29252E]/60 mt-1.5">horas</span>
-          </div>
-
-          <span className="font-editorial text-2xl sm:text-4xl text-[#29252E]/30 pt-0.5 sm:pt-1.5 px-0.5">
-            :
-          </span>
-
-          <div className="min-w-[3.1rem] sm:min-w-[4.5rem] flex flex-col items-center">
-            <span className="font-editorial tabular-nums text-[2.25rem] leading-none sm:text-6xl font-medium tracking-tight text-[#29252E]">
-              {padTwoDigits(parts.minutes)}
-            </span>
-            <span className="text-[10px] sm:text-xs text-[#29252E]/60 mt-1.5">minutos</span>
-          </div>
-
-          <span className="font-editorial text-2xl sm:text-4xl text-[#29252E]/30 pt-0.5 sm:pt-1.5 px-0.5">
-            :
-          </span>
-
-          <div className="min-w-[3.1rem] sm:min-w-[4.5rem] flex flex-col items-center">
-            <span className="font-editorial tabular-nums text-[2.25rem] leading-none sm:text-6xl font-medium tracking-tight text-[#29252E]">
-              {padTwoDigits(parts.seconds)}
-            </span>
-            <span className="text-[10px] sm:text-xs text-[#29252E]/60 mt-1.5">segundos</span>
-          </div>
+          {timeUnits.map((unit, idx) => (
+            <React.Fragment key={unit.label}>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.4,
+                  delay: 0.12 + idx * 0.05,
+                  ease: EASE_OUT_EXPO,
+                }}
+                className="min-w-[3.1rem] sm:min-w-[4.5rem] flex flex-col items-center"
+              >
+                <span className="font-editorial tabular-nums text-[2.25rem] leading-none sm:text-6xl font-medium tracking-tight text-[#29252E]">
+                  {unit.value}
+                </span>
+                <span className="text-[10px] sm:text-xs text-[#29252E]/60 mt-1.5">
+                  {unit.label}
+                </span>
+              </motion.div>
+              {idx < timeUnits.length - 1 && (
+                <span className="font-editorial text-2xl sm:text-4xl text-[#29252E]/30 pt-0.5 sm:pt-1.5 px-0.5">
+                  :
+                </span>
+              )}
+            </React.Fragment>
+          ))}
         </div>
 
-        <p className="mt-4 sm:mt-5 text-[11px] sm:text-xs text-[#29252E]/50 tabular-nums px-2">
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.28 }}
+          className="mt-4 sm:mt-5 text-[11px] sm:text-xs text-[#29252E]/50 tabular-nums px-2"
+        >
           Desde el{' '}
           {new Intl.DateTimeFormat('es-ES', {
             day: 'numeric',
@@ -124,37 +138,53 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
             hour: '2-digit',
             minute: '2-digit',
           }).format(startDate)}
-        </p>
+        </motion.p>
 
         {role === 'organizer' && (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={openEditor}
             className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#29252E]/65 hover:text-[#29252E] underline underline-offset-4 decoration-[#29252E]/25 transition py-2 px-3 min-h-[44px]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Configurar fecha inicial y nota</span>
-          </button>
+          </motion.button>
         )}
       </div>
 
-      {editing && role === 'organizer' && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#29252E]/35 backdrop-blur-xs p-0 sm:p-4 text-left">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#F7F4EF] border border-[#29252E]/10 p-5 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl">
-            <div className="w-10 h-1 rounded-full bg-[#29252E]/15 mx-auto mb-3 sm:hidden" />
-            <div className="flex items-center justify-between mb-4 sm:mb-5">
-              <h3 className="font-editorial text-2xl font-semibold text-[#29252E]">
-                Punto de partida
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="p-2 rounded-full hover:bg-[#29252E]/5 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                aria-label="Cerrar"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <AnimatePresence>
+        {editing && role === 'organizer' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setEditing(false)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#29252E]/35 backdrop-blur-xs p-0 sm:p-4 text-left"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 18, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#F7F4EF] border border-[#29252E]/10 p-5 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl"
+            >
+              <div className="w-10 h-1 rounded-full bg-[#29252E]/15 mx-auto mb-3 sm:hidden" />
+              <div className="flex items-center justify-between mb-4 sm:mb-5">
+                <h3 className="font-editorial text-2xl font-semibold text-[#29252E]">
+                  Punto de partida
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="p-2 rounded-full hover:bg-[#29252E]/5 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  aria-label="Cerrar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
               <div>
@@ -211,9 +241,10 @@ export const Counter: React.FC<CounterProps> = ({ invitation, role }) => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

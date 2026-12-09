@@ -7,9 +7,11 @@ import {
   CalendarHeart,
   Check,
   CheckCircle2,
+  Clock3,
   Copy,
   Link2,
   LogOut,
+  ShieldAlert,
   Smartphone,
   Unlink2,
   UserRound,
@@ -31,6 +33,7 @@ import {
   markDateCompleted,
   startNextOutingCycle,
   unlinkFromInvitation,
+  updateCounterStartTimestamp,
   updateUserDisplayName,
 } from '../services/invitationService';
 import {
@@ -41,6 +44,13 @@ import {
   type NotificationSupportStatus,
 } from '../services/notificationsService';
 import type { AppRole, Invitation, NavTab, Plan, UserProfile } from '../types';
+import {
+  calculateElapsedParts,
+  padTwoDigits,
+  parseLocalDateAndTime,
+  toLocalDateInputValue,
+  toLocalTimeWithSecondsInputValue,
+} from '../utils/timeUtils';
 import { MobileInstallGuideModal } from './PWAInstallButton';
 
 interface SettingsModalProps {
@@ -54,6 +64,33 @@ interface SettingsModalProps {
   onNavigate?: (tab: NavTab) => void;
   onLogOut: () => void;
 }
+
+const MinimalSwitch: React.FC<{
+  checked: boolean;
+  onToggle: () => void;
+  label: string;
+}> = ({ checked, onToggle, label }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={onToggle}
+    className="min-h-[44px] min-w-[52px] flex items-center justify-end shrink-0 cursor-pointer"
+  >
+    <span
+      className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
+        checked ? 'bg-[#F8E8A8] border border-[#29252E]/15' : 'bg-[#29252E]/12'
+      }`}
+    >
+      <span
+        className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+          checked ? 'translate-x-5' : 'translate-x-0'
+        }`}
+      />
+    </span>
+  </button>
+);
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
@@ -83,9 +120,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [copiedInviteLink, setCopiedInviteLink] = useState(false);
 
   const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [unlinkAcknowledged, setUnlinkAcknowledged] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
   const [cycleBusy, setCycleBusy] = useState(false);
   const [linkActionError, setLinkActionError] = useState<string | null>(null);
+
+  const [refDateInput, setRefDateInput] = useState(() =>
+    invitation ? toLocalDateInputValue(invitation.startTimestamp.toDate()) : ''
+  );
+  const [refTimeInput, setRefTimeInput] = useState(() =>
+    invitation ? toLocalTimeWithSecondsInputValue(invitation.startTimestamp.toDate()) : '00:00:00'
+  );
+  const [savingCounterDate, setSavingCounterDate] = useState(false);
+  const [counterDateFeedback, setCounterDateFeedback] = useState<string | null>(null);
 
   const { isInstallable, isInstalled, isInstalling, install } = usePWAInstall();
   const inIframe = isRunningInIframe();
@@ -98,9 +145,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setHapticsOn(isHapticsEnabled());
       setNotifStatus(getBrowserNotificationStatus());
       setConfirmUnlink(false);
+      setUnlinkAcknowledged(false);
       setLinkActionError(null);
+      setCounterDateFeedback(null);
+      if (invitation?.startTimestamp) {
+        const currentStart = invitation.startTimestamp.toDate();
+        setRefDateInput(toLocalDateInputValue(currentStart));
+        setRefTimeInput(toLocalTimeWithSecondsInputValue(currentStart));
+      }
     }
-  }, [open, profile?.displayName, user.displayName]);
+  }, [open, profile?.displayName, user.displayName, invitation?.startTimestamp]);
 
   useEffect(() => {
     return subscribeNotificationPermissionChange(setNotifStatus);
@@ -177,14 +231,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const invitationStatusLabel = !invitation
     ? 'Sin vínculo activo'
     : invitation.archived
-      ? 'Espacio desvinculado'
+      ? 'Desvinculado'
       : invitation.dateCompletedAt
-        ? 'Cita realizada'
+        ? 'Cita vivida'
         : invitation.status === 'accepted'
-          ? 'Invitación aceptada'
+          ? 'Aceptada'
           : invitation.status === 'declined'
-            ? 'Invitación declinada'
-            : 'Pendiente de respuesta';
+            ? 'Declinada'
+            : 'Pendiente';
 
   const inviteShareUrl =
     invitation?.linkCode && typeof window !== 'undefined'
@@ -246,19 +300,50 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleUnlink = async () => {
-    if (!invitation || !role) return;
+    if (!invitation || !role || !unlinkAcknowledged) return;
     setUnlinking(true);
     setLinkActionError(null);
     try {
       await unlinkFromInvitation(user, invitation, role);
       setConfirmUnlink(false);
+      setUnlinkAcknowledged(false);
       onClose();
     } catch (err) {
       setLinkActionError(
-        err instanceof Error ? err.message : 'No se pudo desvincular este espacio.'
+        err instanceof Error ? err.message : 'No se pudo desvincular los perfiles.'
       );
     } finally {
       setUnlinking(false);
+    }
+  };
+
+  const parsedPreviewDate = parseLocalDateAndTime(refDateInput, refTimeInput);
+  const previewElapsed = parsedPreviewDate ? calculateElapsedParts(parsedPreviewDate) : null;
+
+  const handleUseNowReference = () => {
+    const now = new Date();
+    setRefDateInput(toLocalDateInputValue(now));
+    setRefTimeInput(toLocalTimeWithSecondsInputValue(now));
+    setCounterDateFeedback(null);
+  };
+
+  const handleSaveCounterDate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invitation) return;
+    const parsed = parseLocalDateAndTime(refDateInput, refTimeInput);
+    if (!parsed) {
+      setCounterDateFeedback('Selecciona una fecha y hora exacta válidas.');
+      return;
+    }
+    setSavingCounterDate(true);
+    setCounterDateFeedback(null);
+    try {
+      await updateCounterStartTimestamp(invitation.invitationId, parsed);
+      setCounterDateFeedback('Fecha de referencia guardada y sincronizada.');
+    } catch {
+      setCounterDateFeedback('No se pudo actualizar la fecha del contador.');
+    } finally {
+      setSavingCounterDate(false);
     }
   };
 
@@ -275,21 +360,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={onClose}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="settings-modal-title"
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 14, scale: 0.98 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#F7F4EF] border border-[#29252E]/10 p-5 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl text-left"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#F7F4EF] border border-[#29252E]/10 p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl text-left"
             >
               <div className="w-10 h-1 rounded-full bg-[#29252E]/15 mx-auto mb-3 sm:hidden" />
-              <div className="flex items-center justify-between gap-4 mb-5">
+
+              <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#29252E]/8">
                 <div>
-                  <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#29252E]">
+                  <h2
+                    id="settings-modal-title"
+                    className="font-editorial text-2xl sm:text-3xl font-semibold text-[#29252E]"
+                  >
                     Configuración
                   </h2>
-                  <p className="text-xs text-[#29252E]/55">
-                    Preferencias de tu perfil, vínculo y dispositivo
+                  <p className="text-xs text-[#29252E]/50">
+                    Perfil, vínculo y preferencias
                   </p>
                 </div>
                 <button
@@ -302,12 +394,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               </div>
 
-              <div className="space-y-6">
+              <div className="divide-y divide-[#29252E]/8">
                 {/* 1. Perfil */}
-                <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
+                <section className="py-5 space-y-3">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#29252E]/60 uppercase tracking-[0.16em]">
                     <UserRound className="w-3.5 h-3.5" />
-                    <span>Perfil</span>
+                    <span>Tu perfil</span>
                   </div>
 
                   <form onSubmit={(e) => void handleSaveName(e)} className="flex gap-2">
@@ -318,7 +410,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) => setNameInput(e.target.value)}
                       placeholder="Tu nombre"
                       aria-label="Nombre visible"
-                      className="flex-1 min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/12 px-3.5 py-2.5 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/40"
+                      className="flex-1 min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/10 px-3.5 py-2.5 text-base sm:text-sm text-[#29252E] focus:outline-none focus:border-[#29252E]/35"
                     />
                     <button
                       type="submit"
@@ -334,266 +426,83 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
 
                   {user.email && (
-                    <p className="text-xs text-[#29252E]/60 pt-1">Cuenta: {user.email}</p>
+                    <p className="text-xs text-[#29252E]/50 truncate">{user.email}</p>
                   )}
-                </div>
+                </section>
 
-                {/* 2. Estado del vínculo compartido + Gestión de cita + Desvincular */}
-                <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
-                    <Link2 className="w-3.5 h-3.5" />
-                    <span>Vínculo compartido</span>
-                  </div>
-
-                  {!invitation || !role ? (
-                    <div className="rounded-2xl bg-white/75 border border-[#29252E]/10 p-4 text-xs text-[#29252E]/70 space-y-1">
-                      <p className="font-medium text-[#29252E]">Sin vincular todavía</p>
-                      <p>Crea un espacio o ingresa el código de invitación para conectar ambos perfiles.</p>
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl bg-white/75 border border-[#29252E]/10 p-4 space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#29252E]/60">Estado de conexión</span>
-                        <span className="font-semibold text-[#29252E]">
-                          {invitation.archived
-                            ? 'Archivado'
-                            : isPaired
-                              ? 'Vinculados'
-                              : 'Esperando a tu invitada'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#29252E]/60">Tu rol</span>
-                        <span className="font-medium text-[#29252E]">
-                          {role === 'organizer' ? 'Organizador' : 'Invitada'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#29252E]/60">Pareja vinculada</span>
-                        <span className="font-medium text-[#29252E] truncate max-w-[180px]">
-                          {partnerName || 'Pendiente'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#29252E]/60">Cita actual</span>
-                        <span className="font-medium text-[#29252E]">
-                          {invitationStatusLabel}
-                          {invitation.planSent && !invitation.dateCompletedAt ? ' · Carta enviada' : ''}
-                        </span>
-                      </div>
-                      {completedCount > 0 && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#29252E]/60">Salidas vividas</span>
-                          <span className="font-semibold text-[#29252E] tabular-nums">
-                            {completedCount}
-                          </span>
-                        </div>
-                      )}
-
-                      {!isPaired && role === 'organizer' && (
-                        <div className="pt-2.5 border-t border-[#29252E]/8 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono tracking-widest text-[#29252E] font-semibold">
-                              {invitation.linkCode}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyLinkCode()}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8E8A8] text-[#29252E] font-medium hover:brightness-95 transition min-h-[36px]"
-                            >
-                              {copiedCode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                              <span>{copiedCode ? 'Copiado' : 'Copiar código'}</span>
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyInviteUrl()}
-                            className="w-full py-2 px-3 rounded-xl border border-[#29252E]/12 bg-[#F7F4EF] hover:bg-white text-[#29252E] font-medium transition inline-flex items-center justify-center gap-1.5 min-h-[38px]"
-                          >
-                            {copiedInviteLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-                            <span>
-                              {copiedInviteLink ? 'Enlace directo copiado' : 'Copiar enlace directo de invitación'}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Quick Post-Date Actions */}
-                      {!invitation.archived &&
-                        invitation.status === 'accepted' &&
-                        invitation.planSent &&
-                        !invitation.dateCompletedAt && (
-                          <div className="pt-2.5 border-t border-[#29252E]/8">
-                            <button
-                              type="button"
-                              disabled={cycleBusy}
-                              onClick={() => void handleMarkDateDone()}
-                              className="w-full py-2.5 px-3 rounded-xl bg-[#F8E8A8] hover:brightness-95 text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>{cycleBusy ? 'Guardando…' : 'Marcar cita como vivida'}</span>
-                            </button>
-                          </div>
-                        )}
-
-                      {!invitation.archived &&
-                        role === 'organizer' &&
-                        (Boolean(invitation.dateCompletedAt) || invitation.status === 'declined') && (
-                          <div className="pt-2.5 border-t border-[#29252E]/8">
-                            <button
-                              type="button"
-                              disabled={cycleBusy}
-                              onClick={() => void handlePlanNextDate()}
-                              className="w-full py-2.5 px-3 rounded-xl bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
-                            >
-                              <CalendarHeart className="w-3.5 h-3.5" />
-                              <span>
-                                {cycleBusy ? 'Abriendo…' : 'Planear siguiente cita'}
-                              </span>
-                            </button>
-                          </div>
-                        )}
-
-                      {linkActionError && (
-                        <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-                          {linkActionError}
-                        </p>
-                      )}
-
-                      {/* Unlink action with safe inline confirmation */}
-                      <div className="pt-2.5 border-t border-[#29252E]/8">
-                        {!confirmUnlink ? (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmUnlink(true)}
-                            className="w-full py-2 px-3 rounded-xl border border-rose-200/80 bg-rose-50/60 hover:bg-rose-50 text-rose-700 font-medium transition inline-flex items-center justify-center gap-1.5 min-h-[40px]"
-                          >
-                            <Unlink2 className="w-3.5 h-3.5" />
-                            <span>Desvincular espacio</span>
-                          </button>
-                        ) : (
-                          <div className="rounded-xl bg-rose-50/80 border border-rose-200 p-3 space-y-2.5">
-                            <p className="font-semibold text-rose-900">
-                              ¿Seguro que deseas desvincular este espacio?
-                            </p>
-                            <p className="text-[11px] text-rose-800/80 leading-relaxed">
-                              {role === 'organizer'
-                                ? 'Se cerrará este vínculo y volverás a la pantalla inicial para crear o unirte a uno nuevo.'
-                                : 'Saldrás de este vínculo y volverás a la pantalla inicial para ingresar otro código o crear uno propio.'}
-                            </p>
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                disabled={unlinking}
-                                onClick={() => setConfirmUnlink(false)}
-                                className="flex-1 py-2 px-3 rounded-xl bg-white border border-[#29252E]/12 text-[#29252E] font-medium min-h-[38px]"
-                              >
-                                Cancelar
-                              </button>
-                              <button
-                                type="button"
-                                disabled={unlinking}
-                                onClick={() => void handleUnlink()}
-                                className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold min-h-[38px] disabled:opacity-60"
-                              >
-                                {unlinking ? 'Desvinculando…' : 'Confirmar'}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. Preferencias: Sonidos, Vibración, Notificaciones */}
-                <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
-                  <p className="text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
+                {/* 2. Preferencias */}
+                <section className="py-5 space-y-2">
+                  <p className="text-[11px] font-semibold text-[#29252E]/60 uppercase tracking-[0.16em] mb-2">
                     Preferencias
                   </p>
 
-                  <div className="flex items-center justify-between gap-3 py-1">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="p-2 rounded-xl bg-white/80 border border-[#29252E]/8">
+                      <span className="p-2 rounded-xl bg-white/75 border border-[#29252E]/8 shrink-0">
                         {soundOn ? (
                           <Volume2 className="w-4 h-4 text-[#29252E]" />
                         ) : (
-                          <VolumeX className="w-4 h-4 text-[#29252E]/50" />
+                          <VolumeX className="w-4 h-4 text-[#29252E]/45" />
                         )}
                       </span>
-                      <div>
-                        <p className="text-sm font-medium text-[#29252E]">Sonidos en minijuegos</p>
-                        <p className="text-xs text-[#29252E]/55">
-                          {soundOn ? 'Melodías suaves activadas' : 'Silenciado'}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[#29252E]">Sonidos suaves</p>
+                        <p className="text-xs text-[#29252E]/50">
+                          {soundOn ? 'Activados en minijuegos' : 'Silenciados'}
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleToggleSound}
-                      aria-pressed={soundOn}
-                      className={`px-3.5 py-2 rounded-full text-xs font-medium transition min-h-[38px] shrink-0 ${
-                        soundOn
-                          ? 'bg-[#F8E8A8] text-[#29252E]'
-                          : 'bg-white/75 border border-[#29252E]/15 text-[#29252E]/65'
-                      }`}
-                    >
-                      {soundOn ? 'Activado' : 'Apagado'}
-                    </button>
+                    <MinimalSwitch
+                      checked={soundOn}
+                      onToggle={handleToggleSound}
+                      label="Alternar sonidos en minijuegos"
+                    />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 py-1">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="p-2 rounded-xl bg-white/80 border border-[#29252E]/8">
+                      <span className="p-2 rounded-xl bg-white/75 border border-[#29252E]/8 shrink-0">
                         <Vibrate
                           className={`w-4 h-4 ${
                             hapticsOn ? 'text-[#29252E]' : 'text-[#29252E]/45'
                           }`}
                         />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-medium text-[#29252E]">Vibración táctil</p>
-                        <p className="text-xs text-[#29252E]/55">
-                          {hapticsOn ? 'Respuesta háptica al jugar y recibir avisos' : 'Desactivada'}
+                        <p className="text-xs text-[#29252E]/50">
+                          {hapticsOn ? 'Respuesta háptica activa' : 'Desactivada'}
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleToggleHaptics}
-                      aria-pressed={hapticsOn}
-                      className={`px-3.5 py-2 rounded-full text-xs font-medium transition min-h-[38px] shrink-0 ${
-                        hapticsOn
-                          ? 'bg-[#F8E8A8] text-[#29252E]'
-                          : 'bg-white/75 border border-[#29252E]/15 text-[#29252E]/65'
-                      }`}
-                    >
-                      {hapticsOn ? 'Activado' : 'Apagado'}
-                    </button>
+                    <MinimalSwitch
+                      checked={hapticsOn}
+                      onToggle={handleToggleHaptics}
+                      label="Alternar vibración táctil"
+                    />
                   </div>
 
-                  <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-1">
+                  <div className="flex items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <span className="p-2 rounded-xl bg-white/80 border border-[#29252E]/8 shrink-0">
+                      <span className="p-2 rounded-xl bg-white/75 border border-[#29252E]/8 shrink-0">
                         {notifStatus === 'denied' || notifStatus === 'unsupported' ? (
-                          <BellOff className="w-4 h-4 text-[#29252E]/55" />
+                          <BellOff className="w-4 h-4 text-[#29252E]/50" />
                         ) : (
                           <Bell className="w-4 h-4 text-[#29252E]" />
                         )}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#29252E]">Notificaciones externas</p>
-                        <p className="text-xs text-[#29252E]/55">
+                        <p className="text-sm font-medium text-[#29252E]">Notificaciones</p>
+                        <p className="text-xs text-[#29252E]/50 truncate">
                           {notifStatus === 'granted'
                             ? 'Activadas en este dispositivo'
                             : notifStatus === 'denied' && inIframe
-                              ? 'Bloqueadas en vista previa integrada (avisos internos activos)'
+                              ? 'Avisos internos activos'
                               : notifStatus === 'denied'
-                                ? 'Permiso bloqueado en ajustes del sitio'
+                                ? 'Bloqueadas en el navegador'
                                 : notifStatus === 'unsupported'
-                                  ? 'No compatible aquí (avisos internos activos)'
-                                  : 'Pendiente de permiso del navegador'}
+                                  ? 'Solo avisos dentro de la app'
+                                  : 'Pendiente de permiso'}
                         </p>
                       </div>
                     </div>
@@ -603,7 +512,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         disabled={requestingNotif}
                         onClick={() => void handleEnableNotifications()}
-                        className="px-3.5 py-2 rounded-full bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-xs font-medium text-[#29252E] transition min-h-[40px] whitespace-nowrap shrink-0"
+                        className="px-3.5 py-2 rounded-full bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-xs font-medium text-[#29252E] transition min-h-[38px] whitespace-nowrap shrink-0"
                       >
                         {requestingNotif ? 'Activando…' : 'Activar'}
                       </button>
@@ -618,7 +527,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             window.setTimeout(() => setCopiedUrl(false), 2000);
                           });
                         }}
-                        className="px-3 py-2 rounded-full bg-[#F8E8A8] text-xs font-medium text-[#29252E] transition min-h-[40px] whitespace-nowrap shrink-0"
+                        className="px-3 py-2 rounded-full bg-[#F8E8A8] text-xs font-medium text-[#29252E] transition min-h-[38px] whitespace-nowrap shrink-0"
                       >
                         {copiedUrl ? 'Copiado' : 'Abrir fuera'}
                       </button>
@@ -629,79 +538,307 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         disabled={requestingNotif}
                         onClick={() => void handleEnableNotifications()}
-                        className="px-3 py-2 rounded-full bg-[#F8E8A8] text-xs font-medium text-[#29252E] transition min-h-[40px] whitespace-nowrap shrink-0"
+                        className="px-3 py-2 rounded-full bg-[#F8E8A8] text-xs font-medium text-[#29252E] transition min-h-[38px] whitespace-nowrap shrink-0"
                       >
                         {requestingNotif ? 'Revisando…' : 'Comprobar'}
                       </button>
                     )}
 
                     {notifStatus === 'granted' && (
-                      <span className="inline-flex items-center gap-1 text-xs text-[#29252E]/65 pr-1 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs text-[#29252E]/60 pr-1 shrink-0">
                         <Check className="w-3.5 h-3.5" /> Listo
                       </span>
                     )}
                   </div>
-                </div>
 
-                {/* 4. Descargar para móviles */}
-                <div className="space-y-3 pb-5 border-b border-[#29252E]/10">
-                  <p className="text-xs font-semibold text-[#29252E]/75 uppercase tracking-wider">
-                    Aplicación para móvil
-                  </p>
-                  <div className="rounded-2xl bg-white/75 border border-[#29252E]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className="p-2 rounded-xl bg-[#F8E8A8]/70 text-[#29252E] shrink-0">
-                        <Smartphone className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#29252E]">
-                          {isInstalled ? 'Instalada en tu dispositivo' : 'Descargar en el teléfono'}
-                        </p>
-                        <p className="text-xs text-[#29252E]/60 mt-0.5">
-                          {isInstalled
-                            ? 'Estás usando la versión instalada en pantalla de inicio.'
-                            : 'Úsala como app nativa en Android o iPhone.'}
-                        </p>
+                  {!isInstalled && (
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <span className="p-2 rounded-xl bg-white/75 border border-[#29252E]/8 shrink-0">
+                          <Smartphone className="w-4 h-4 text-[#29252E]" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[#29252E]">App en el teléfono</p>
+                          <p className="text-xs text-[#29252E]/50">
+                            Acceso directo en pantalla de inicio
+                          </p>
+                        </div>
                       </div>
-                    </div>
-
-                    {isInstalled ? (
-                      <button
-                        type="button"
-                        disabled
-                        aria-disabled="true"
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#29252E]/8 text-xs font-medium text-[#29252E]/50 cursor-not-allowed min-h-[44px] whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Instalada</span>
-                      </button>
-                    ) : (
                       <button
                         type="button"
                         disabled={isInstalling}
                         onClick={() => void handleMobileDownload()}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#F8E8A8] text-xs font-semibold text-[#29252E] hover:brightness-95 transition min-h-[44px] whitespace-nowrap shrink-0 disabled:opacity-60"
+                        className="px-3.5 py-2 rounded-full bg-[#F8E8A8] text-xs font-semibold text-[#29252E] hover:brightness-95 transition min-h-[38px] whitespace-nowrap shrink-0 disabled:opacity-60"
                       >
-                        {isInstalling ? 'Instalando…' : 'Instalar App'}
+                        {isInstalling ? 'Instalando…' : 'Instalar'}
                       </button>
-                    )}
-                  </div>
-                </div>
+                    </div>
+                  )}
+                </section>
 
-                {/* 5. Sesión */}
-                <div>
+                {/* 2b. Fecha exacta del contador compartido */}
+                {invitation && role && !invitation.archived && (
+                  <section className="py-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-[11px] font-semibold text-[#29252E]/60 uppercase tracking-[0.16em]">
+                        <Clock3 className="w-3.5 h-3.5" />
+                        <span>Referencia del contador</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleUseNowReference}
+                        className="text-[11px] font-medium text-[#29252E]/65 hover:text-[#29252E] underline underline-offset-4 py-1"
+                      >
+                        Usar ahora
+                      </button>
+                    </div>
+
+                    <form onSubmit={(e) => void handleSaveCounterDate(e)} className="space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="min-w-0">
+                          <label
+                            htmlFor="settings-counter-date"
+                            className="block text-[11px] text-[#29252E]/55 mb-1"
+                          >
+                            Fecha
+                          </label>
+                          <input
+                            id="settings-counter-date"
+                            type="date"
+                            value={refDateInput}
+                            onChange={(e) => {
+                              setRefDateInput(e.target.value);
+                              setCounterDateFeedback(null);
+                            }}
+                            className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/10 px-3 py-2 text-base sm:text-xs text-[#29252E] focus:outline-none focus:border-[#29252E]/35"
+                            required
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          <label
+                            htmlFor="settings-counter-time"
+                            className="block text-[11px] text-[#29252E]/55 mb-1"
+                          >
+                            Hora exacta
+                          </label>
+                          <input
+                            id="settings-counter-time"
+                            type="time"
+                            step="1"
+                            value={refTimeInput}
+                            onChange={(e) => {
+                              setRefTimeInput(e.target.value);
+                              setCounterDateFeedback(null);
+                            }}
+                            className="w-full min-w-0 rounded-2xl bg-white/80 border border-[#29252E]/10 px-3 py-2 text-base sm:text-xs text-[#29252E] tabular-nums focus:outline-none focus:border-[#29252E]/35"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      {previewElapsed && (
+                        <p className="text-[11px] text-[#29252E]/60 tabular-nums">
+                          {previewElapsed.isFuture
+                            ? 'Esa fecha está en el futuro; el contador permanecerá en 00 hasta entonces.'
+                            : `Tiempo calculado: ${previewElapsed.days}d · ${padTwoDigits(previewElapsed.hours)}h · ${padTwoDigits(previewElapsed.minutes)}m · ${padTwoDigits(previewElapsed.seconds)}s`}
+                        </p>
+                      )}
+
+                      {counterDateFeedback && (
+                        <p className="text-xs text-[#29252E]/75">{counterDateFeedback}</p>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={savingCounterDate}
+                        className="w-full py-2.5 px-4 rounded-2xl bg-[#F8E8A8] hover:brightness-95 text-xs font-semibold text-[#29252E] transition min-h-[42px] disabled:opacity-60"
+                      >
+                        {savingCounterDate ? 'Guardando fecha…' : 'Guardar fecha y hora'}
+                      </button>
+                    </form>
+                  </section>
+                )}
+
+                {/* 3. Vínculo entre perfiles y desvinculación segura */}
+                <section className="py-5 space-y-3">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#29252E]/60 uppercase tracking-[0.16em]">
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Vínculo entre perfiles</span>
+                  </div>
+
+                  {!invitation || !role ? (
+                    <p className="text-xs text-[#29252E]/60 leading-relaxed">
+                      No hay perfiles vinculados todavía. Usa un código de invitación para conectar ambos perfiles.
+                    </p>
+                  ) : (
+                    <div className="rounded-2xl bg-white/75 border border-[#29252E]/8 p-4 space-y-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#29252E]/55">Conectado con</span>
+                        <span className="font-semibold text-[#29252E] truncate max-w-[190px]">
+                          {partnerName || 'Esperando invitada'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[#29252E]/70">
+                        <span>
+                          {role === 'organizer' ? 'Organizador' : 'Invitada'} · {invitationStatusLabel}
+                        </span>
+                        {completedCount > 0 && (
+                          <span className="tabular-nums font-medium text-[#29252E]">
+                            {completedCount} {completedCount === 1 ? 'salida' : 'salidas'}
+                          </span>
+                        )}
+                      </div>
+
+                      {!isPaired && role === 'organizer' && (
+                        <div className="pt-2 border-t border-[#29252E]/8 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono tracking-widest text-[#29252E] font-semibold">
+                              {invitation.linkCode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyLinkCode()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8E8A8] text-[#29252E] font-medium hover:brightness-95 transition min-h-[34px]"
+                            >
+                              {copiedCode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedCode ? 'Copiado' : 'Copiar código'}</span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyInviteUrl()}
+                            className="w-full py-2 px-3 rounded-xl border border-[#29252E]/10 bg-[#F7F4EF] hover:bg-white text-[#29252E] font-medium transition inline-flex items-center justify-center gap-1.5 min-h-[38px]"
+                          >
+                            {copiedInviteLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                            <span>
+                              {copiedInviteLink ? 'Enlace directo copiado' : 'Copiar enlace directo'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+
+                      {!invitation.archived &&
+                        invitation.status === 'accepted' &&
+                        invitation.planSent &&
+                        !invitation.dateCompletedAt && (
+                          <button
+                            type="button"
+                            disabled={cycleBusy}
+                            onClick={() => void handleMarkDateDone()}
+                            className="w-full py-2.5 px-3 rounded-xl bg-[#F8E8A8] hover:brightness-95 text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>{cycleBusy ? 'Guardando…' : 'Marcar cita como vivida'}</span>
+                          </button>
+                        )}
+
+                      {!invitation.archived &&
+                        role === 'organizer' &&
+                        (Boolean(invitation.dateCompletedAt) || invitation.status === 'declined') && (
+                          <button
+                            type="button"
+                            disabled={cycleBusy}
+                            onClick={() => void handlePlanNextDate()}
+                            className="w-full py-2.5 px-3 rounded-xl bg-[#B9D9F5]/75 hover:bg-[#B9D9F5] text-[#29252E] font-semibold transition inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-60"
+                          >
+                            <CalendarHeart className="w-3.5 h-3.5" />
+                            <span>{cycleBusy ? 'Abriendo…' : 'Planear siguiente cita'}</span>
+                          </button>
+                        )}
+
+                      {linkActionError && (
+                        <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                          {linkActionError}
+                        </p>
+                      )}
+
+                      <div className="pt-2 border-t border-[#29252E]/8">
+                        {!confirmUnlink ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmUnlink(true);
+                              setUnlinkAcknowledged(false);
+                              setLinkActionError(null);
+                            }}
+                            className="w-full py-2 px-3 rounded-xl border border-rose-200/80 bg-rose-50/50 hover:bg-rose-50 text-rose-700 font-medium transition inline-flex items-center justify-center gap-1.5 min-h-[42px]"
+                          >
+                            <Unlink2 className="w-3.5 h-3.5" />
+                            <span>Desvincular perfiles</span>
+                          </button>
+                        ) : (
+                          <div className="rounded-xl bg-rose-50/90 border border-rose-200 p-3.5 space-y-3">
+                            <div className="flex items-start gap-2 text-rose-900">
+                              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                              <div>
+                                <p className="font-semibold">
+                                  Confirmar desvinculación
+                                </p>
+                                <p className="text-[11px] text-rose-800/80 leading-relaxed mt-0.5">
+                                  {role === 'organizer'
+                                    ? 'Se cerrará este vínculo compartido y volverás al inicio para emparejar un nuevo código.'
+                                    : 'Saldrás de este vínculo y volverás al inicio para ingresar otro código o crear uno nuevo.'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <label className="flex items-start gap-2 cursor-pointer text-[11px] text-rose-900 select-none">
+                              <input
+                                type="checkbox"
+                                checked={unlinkAcknowledged}
+                                onChange={(e) => setUnlinkAcknowledged(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-rose-300 accent-rose-600 shrink-0"
+                              />
+                              <span>
+                                Entiendo que ambos perfiles dejarán de compartir este espacio actual.
+                              </span>
+                            </label>
+
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={unlinking}
+                                onClick={() => {
+                                  setConfirmUnlink(false);
+                                  setUnlinkAcknowledged(false);
+                                }}
+                                className="flex-1 py-2 px-3 rounded-xl bg-white border border-[#29252E]/12 text-[#29252E] font-medium min-h-[40px]"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={unlinking || !unlinkAcknowledged}
+                                onClick={() => void handleUnlink()}
+                                className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold min-h-[40px] disabled:opacity-45"
+                              >
+                                {unlinking ? 'Desvinculando…' : 'Desvincular'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* 4. Sesión */}
+                <section className="pt-4">
                   <button
                     type="button"
                     onClick={() => {
                       onClose();
                       onLogOut();
                     }}
-                    className="w-full py-3 rounded-2xl border border-[#29252E]/15 bg-white/70 hover:bg-white text-sm font-medium text-[#29252E] transition inline-flex items-center justify-center gap-2 min-h-[46px]"
+                    className="w-full py-3 rounded-2xl border border-[#29252E]/12 bg-white/70 hover:bg-white text-sm font-medium text-[#29252E] transition inline-flex items-center justify-center gap-2 min-h-[46px]"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Cerrar sesión</span>
                   </button>
-                </div>
+                </section>
               </div>
             </motion.div>
           </motion.div>

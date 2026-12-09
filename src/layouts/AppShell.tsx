@@ -108,11 +108,11 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         <header className="sticky top-0 z-30 bg-[#F7F4EF]/90 backdrop-blur-md border-b border-[#29252E]/8 pt-safe">
           <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
+                src="/pwa-192x192.png"
                 alt="Girasol 一日三秋"
-                className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0"
               />
               <span className="font-editorial text-lg sm:text-xl font-semibold tracking-wide whitespace-nowrap shrink-0">
                 一日三秋
@@ -159,7 +159,9 @@ export const AppShell: React.FC<AppShellProps> = ({
             invitation={invitation}
             plan={plan}
             activeTab={activeTab}
+            settingsOpen={settingsOpen}
             onSelectTab={onSelectTab}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
         )}
 

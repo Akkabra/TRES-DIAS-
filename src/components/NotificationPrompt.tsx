@@ -264,7 +264,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ alert, onD
               className="w-10 h-10 rounded-2xl bg-[#F8E8A8]/70 border border-[#E4CE7B]/60 flex items-center justify-center shrink-0"
             >
               <img
-                src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
+                src="/pwa-192x192.png"
                 alt="Girasol"
                 className="w-8 h-8 object-contain"
               />

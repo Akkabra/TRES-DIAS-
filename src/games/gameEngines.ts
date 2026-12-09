@@ -563,6 +563,91 @@ export function createMemoryDeck(pairsCount: number, rng: () => number = Math.ra
 // 4. MARIPOSAS VIAJERAS (Moverse y reaccionar · Pure Collision & Combo Helpers)
 // ============================================================================
 
+export type ButterflySpecies = 'common' | 'swift' | 'golden' | 'nectar';
+
+export type ButterflyFlightPattern =
+  | 'glide_wave'
+  | 'figure_eight'
+  | 'spiral_orbit'
+  | 'flutter_dash'
+  | 'petal_drift';
+
+export interface ButterflyFlightInput {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  phaseOffset: number;
+  pattern: ButterflyFlightPattern;
+  dt: number;
+}
+
+export interface ButterflyFlightStep {
+  x: number;
+  y: number;
+  headingVx: number;
+  headingVy: number;
+  age: number;
+}
+
+/**
+ * Pure 60fps trajectory integrator supporting 5 distinct graceful flight patterns
+ * driven by the requestAnimationFrame delta-time loop.
+ */
+export function stepButterflyFlight(input: ButterflyFlightInput): ButterflyFlightStep {
+  const { pattern, dt, phaseOffset } = input;
+  const nextAge = input.age + dt;
+  const t = nextAge + phaseOffset;
+
+  let dx = input.vx;
+  let dy = input.vy;
+
+  switch (pattern) {
+    case 'figure_eight': {
+      // Lemniscate ribbon superimposed onto steady forward drift
+      dx = input.vx * 0.85 + Math.cos(t * 2.1) * 34;
+      dy = input.vy * 0.5 + Math.sin(t * 4.2) * 46;
+      break;
+    }
+    case 'spiral_orbit': {
+      // Gentle looping spiral orbit while drifting across the meadow
+      const radiusVel = 44;
+      dx = input.vx * 0.72 + Math.cos(t * 2.9) * radiusVel;
+      dy = input.vy * 0.45 + Math.sin(t * 2.9) * radiusVel;
+      break;
+    }
+    case 'flutter_dash': {
+      // Rhythmic hover-then-glide cadence like a butterfly resting mid-air
+      const cycle = (t * 1.15) % 1;
+      const surge = cycle < 0.35 ? 0.28 : 1.48;
+      dx = input.vx * surge;
+      dy = input.vy * surge + Math.sin(t * 5.2) * 24;
+      break;
+    }
+    case 'petal_drift': {
+      // Soft diagonal breeze sway
+      dx = input.vx * 0.92 + Math.sin(t * 1.6) * 20;
+      dy = input.vy * 0.85 + Math.cos(t * 2.3) * 30;
+      break;
+    }
+    case 'glide_wave':
+    default: {
+      dx = input.vx;
+      dy = input.vy + Math.sin(t * 2.8) * 30;
+      break;
+    }
+  }
+
+  return {
+    x: input.x + dx * dt,
+    y: input.y + dy * dt,
+    headingVx: dx,
+    headingVy: dy,
+    age: nextAge,
+  };
+}
+
 export function checkCircleCollision(
   ax: number,
   ay: number,
@@ -578,8 +663,73 @@ export function checkCircleCollision(
   return distSq <= radSum * radSum;
 }
 
+export function computeButterflyComboMultiplier(combo: number): number {
+  if (combo >= 10) return 3;
+  if (combo >= 5) return 2;
+  return 1;
+}
+
 export function computeButterflyCatchPoints(combo: number, isGolden: boolean): number {
   const base = isGolden ? 4 : 2;
   const multiplier = combo >= 5 ? 2 : 1;
   return base * multiplier;
 }
+
+export function computeSpeciesCatchPoints(combo: number, species: ButterflySpecies): number {
+  const baseMap: Record<ButterflySpecies, number> = {
+    common: 2,
+    swift: 3,
+    golden: 5,
+    nectar: 3,
+  };
+  return baseMap[species] * computeButterflyComboMultiplier(combo);
+}
+
+export function computeMagnetPullVelocity(
+  px: number,
+  py: number,
+  bx: number,
+  by: number,
+  radius: number,
+  maxPullSpeed: number
+): { vx: number; vy: number } {
+  const dx = px - bx;
+  const dy = py - by;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= 0.001 || dist > radius) {
+    return { vx: 0, vy: 0 };
+  }
+  const strength = 1 - dist / radius;
+  const speed = maxPullSpeed * (0.35 + 0.65 * strength);
+  return {
+    vx: (dx / dist) * speed,
+    vy: (dy / dist) * speed,
+  };
+}
+
+export function checkPerfectDashDodge(
+  px: number,
+  py: number,
+  pr: number,
+  hx: number,
+  hy: number,
+  hr: number,
+  isDashing: boolean
+): boolean {
+  if (!isDashing) return false;
+  return checkCircleCollision(px, py, pr + 6, hx, hy, hr);
+}
+
+export function resolveHazardCollision(
+  lives: number,
+  hasShield: boolean
+): { lives: number; absorbedByShield: boolean } {
+  if (hasShield) {
+    return { lives, absorbedByShield: true };
+  }
+  return {
+    lives: Math.max(0, lives - 1),
+    absorbedByShield: false,
+  };
+}
+

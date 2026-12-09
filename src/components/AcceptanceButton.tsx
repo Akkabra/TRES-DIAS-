@@ -49,9 +49,9 @@ export const AcceptanceButton: React.FC<AcceptanceButtonProps> = ({ user, invita
           />
           <div className="w-32 h-32 rounded-full bg-[#F8E8A8] shadow-[0_0_40px_rgba(248,232,168,0.85)] flex flex-col items-center justify-center p-4 border border-[#29252E]/10">
             <img
-              src="/assets/aistudio/Girasol_feliz_con_gafas_azules__1__e266380e.png"
+              src="/pwa-192x192.png"
               alt="Girasol"
-              className="w-10 h-10 object-contain mb-1.5"
+              className="w-12 h-12 object-contain mb-1"
             />
             <span className="text-[11px] font-medium text-[#29252E]/80 flex items-center gap-1">
               <Check className="w-3 h-3" /> Confirmado

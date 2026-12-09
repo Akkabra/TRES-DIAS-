@@ -94,3 +94,18 @@ export function playBloomChord(): void {
     window.setTimeout(() => playSoftNote(freq, 0.32), idx * 90);
   });
 }
+
+export function playPowerupChime(): void {
+  if (!isSoundEnabled()) return;
+  const notes = [587.33, 739.99, 987.77];
+  notes.forEach((freq, idx) => {
+    window.setTimeout(() => playSoftNote(freq, 0.2), idx * 65);
+  });
+}
+
+export function playDodgeWhoosh(): void {
+  if (!isSoundEnabled()) return;
+  playSoftNote(880, 0.08);
+  window.setTimeout(() => playSoftNote(1174.66, 0.1), 50);
+}
+

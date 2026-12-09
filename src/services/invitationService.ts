@@ -296,6 +296,21 @@ export async function updateCounterConfig(
   }
 }
 
+export async function updateCounterStartTimestamp(
+  invitationId: string,
+  startDate: Date
+): Promise<void> {
+  const invRef = doc(db, 'invitations', invitationId);
+  try {
+    await updateDoc(invRef, {
+      startTimestamp: Timestamp.fromDate(startDate),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `invitations/${invitationId}`);
+  }
+}
+
 export async function savePlanDraft(
   user: User,
   invitationId: string,

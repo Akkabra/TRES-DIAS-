@@ -4,8 +4,12 @@ import {
   ACTIVE_GAMES,
   CAMINO_LEVELS,
   checkCircleCollision,
+  checkPerfectDashDodge,
   collectWaterDrop,
   computeButterflyCatchPoints,
+  computeButterflyComboMultiplier,
+  computeMagnetPullVelocity,
+  computeSpeciesCatchPoints,
   createCaminoLevelState,
   createMemoryDeck,
   evaluateRiegaLevelOutcome,
@@ -13,12 +17,15 @@ import {
   pickRandomActiveGame,
   pourWaterOnSprout,
   reflectDirection,
+  resolveHazardCollision,
   RIEGA_GARDEN_LEVELS,
   rotateCaminoFacing,
+  stepButterflyFlight,
   stepCaminoSun,
   tickSproutTimer,
   toggleCaminoMirror,
   traceSunbeam,
+  type ButterflyFlightPattern,
   type CaminoState,
   type CaminoTile,
   type GardenSproutSlot,
@@ -106,6 +113,78 @@ describe('Mariposas viajeras collision & combo scoring', () => {
     assert.equal(computeButterflyCatchPoints(4, true), 4);
     assert.equal(computeButterflyCatchPoints(5, false), 4);
     assert.equal(computeButterflyCatchPoints(7, true), 8);
+  });
+
+  it('supports 3x combo tier, 4 butterfly species, magnet pull, dash dodge, and petal shield', () => {
+    assert.equal(computeButterflyComboMultiplier(3), 1);
+    assert.equal(computeButterflyComboMultiplier(6), 2);
+    assert.equal(computeButterflyComboMultiplier(10), 3);
+
+    assert.equal(computeSpeciesCatchPoints(1, 'common'), 2);
+    assert.equal(computeSpeciesCatchPoints(1, 'swift'), 3);
+    assert.equal(computeSpeciesCatchPoints(5, 'golden'), 10);
+    assert.equal(computeSpeciesCatchPoints(10, 'nectar'), 9);
+
+    const insidePull = computeMagnetPullVelocity(100, 100, 160, 100, 150, 200);
+    assert.ok(insidePull.vx < 0);
+    assert.equal(insidePull.vy, 0);
+
+    const outsidePull = computeMagnetPullVelocity(100, 100, 320, 100, 150, 200);
+    assert.equal(outsidePull.vx, 0);
+    assert.equal(outsidePull.vy, 0);
+
+    assert.equal(checkPerfectDashDodge(100, 100, 19, 134, 100, 13, true), true);
+    assert.equal(checkPerfectDashDodge(100, 100, 19, 134, 100, 13, false), false);
+
+    assert.deepEqual(resolveHazardCollision(3, true), { lives: 3, absorbedByShield: true });
+    assert.deepEqual(resolveHazardCollision(3, false), { lives: 2, absorbedByShield: false });
+  });
+
+  it('integrates all 5 butterfly flight patterns cleanly for requestAnimationFrame loop', () => {
+    const patterns: ButterflyFlightPattern[] = [
+      'glide_wave',
+      'figure_eight',
+      'spiral_orbit',
+      'flutter_dash',
+      'petal_drift',
+    ];
+    for (const pattern of patterns) {
+      const next = stepButterflyFlight({
+        x: 100,
+        y: 120,
+        vx: 80,
+        vy: 15,
+        age: 0.4,
+        phaseOffset: 0.5,
+        pattern,
+        dt: 0.016,
+      });
+      assert.ok(Math.abs(next.age - 0.416) < 1e-9);
+      assert.ok(Number.isFinite(next.x) && next.x > 100);
+      assert.ok(Number.isFinite(next.y));
+    }
+
+    const hoverStep = stepButterflyFlight({
+      x: 50,
+      y: 80,
+      vx: 100,
+      vy: 0,
+      age: 0,
+      phaseOffset: 0.1,
+      pattern: 'flutter_dash',
+      dt: 0.016,
+    });
+    const surgeStep = stepButterflyFlight({
+      x: 50,
+      y: 80,
+      vx: 100,
+      vy: 0,
+      age: 0.5,
+      phaseOffset: 0.1,
+      pattern: 'flutter_dash',
+      dt: 0.016,
+    });
+    assert.ok(surgeStep.headingVx > hoverStep.headingVx);
   });
 });
 

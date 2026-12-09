@@ -35,6 +35,28 @@ export function toLocalDateTimeInputValue(date: Date): string {
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
+export function toLocalDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = padTwoDigits(date.getMonth() + 1);
+  const day = padTwoDigits(date.getDate());
+  return `${year}-${month}-${day}`;
+}
+
+export function toLocalTimeWithSecondsInputValue(date: Date): string {
+  const hours = padTwoDigits(date.getHours());
+  const minutes = padTwoDigits(date.getMinutes());
+  const seconds = padTwoDigits(date.getSeconds());
+  return `${hours}:${minutes}:${seconds}`;
+}
+
+export function parseLocalDateAndTime(dateStr: string, timeStr: string): Date | null {
+  if (!dateStr) return null;
+  const cleanTime = timeStr && timeStr.length >= 5 ? timeStr : '00:00:00';
+  const normalizedTime = cleanTime.length === 5 ? `${cleanTime}:00` : cleanTime;
+  const parsed = new Date(`${dateStr}T${normalizedTime}`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 export function formatReadableDate(dateStr: string): string {
   if (!dateStr) return '';
   const parsed = new Date(`${dateStr}T12:00:00`);

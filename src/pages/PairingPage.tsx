@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, KeyRound, Sparkles } from 'lucide-react';
 import {
   acceptLinkCode,
@@ -118,9 +119,16 @@ export const PairingPage: React.FC<PairingPageProps> = ({
     }
   };
 
+  const stepKey = mode === 'join' && foundLink ? 'join-confirm' : mode;
+
   return (
     <section className="max-w-md mx-auto py-4 sm:py-10">
-      <div className="text-center mb-6 sm:mb-8">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="text-center mb-6 sm:mb-8"
+      >
         <img
           src="/assets/aistudio/Girasol_sonriente_con_gafas_azules__1__7e5c230e.png"
           alt="Girasol 一日三秋"
@@ -132,62 +140,79 @@ export const PairingPage: React.FC<PairingPageProps> = ({
         <p className="mt-2 text-sm text-[#29252E]/65 leading-relaxed">
           Hola, {user.displayName?.split(' ')[0] || 'bienvenida'}. Elige cómo deseas iniciar este espacio compartido.
         </p>
-      </div>
+      </motion.div>
 
-      {mode === 'choose' && (
-        <div className="space-y-3.5">
-          <button
-            type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setMode('join');
-            }}
-            className="w-full text-left rounded-3xl bg-white/80 border border-[#29252E]/10 p-5 hover:bg-white transition flex items-center justify-between gap-4 min-h-[72px]"
+      <AnimatePresence mode="wait" initial={false}>
+        {stepKey === 'choose' && (
+          <motion.div
+            key="choose"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-3.5"
           >
-            <div className="flex items-start gap-3.5">
-              <span className="p-2.5 rounded-2xl bg-[#F8E8A8]/70 text-[#29252E]">
-                <KeyRound className="w-5 h-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-[#29252E]">
-                  Tengo un código o enlace de invitación
-                </p>
-                <p className="text-xs text-[#29252E]/60 mt-0.5">
-                  Perfil de invitada · Requiere tu aceptación voluntaria
-                </p>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => {
+                setErrorMsg(null);
+                setMode('join');
+              }}
+              className="w-full text-left rounded-3xl bg-white/80 border border-[#29252E]/10 p-5 hover:bg-white transition flex items-center justify-between gap-4 min-h-[72px]"
+            >
+              <div className="flex items-start gap-3.5">
+                <span className="p-2.5 rounded-2xl bg-[#F8E8A8]/70 text-[#29252E]">
+                  <KeyRound className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#29252E]">
+                    Tengo un código o enlace de invitación
+                  </p>
+                  <p className="text-xs text-[#29252E]/60 mt-0.5">
+                    Perfil de invitada · Requiere tu aceptación voluntaria
+                  </p>
+                </div>
               </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#29252E]/50 shrink-0" />
-          </button>
+              <ArrowRight className="w-4 h-4 text-[#29252E]/50 shrink-0" />
+            </motion.button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setMode('create');
-            }}
-            className="w-full text-left rounded-3xl bg-white/80 border border-[#29252E]/10 p-5 hover:bg-white transition flex items-center justify-between gap-4 min-h-[72px]"
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => {
+                setErrorMsg(null);
+                setMode('create');
+              }}
+              className="w-full text-left rounded-3xl bg-white/80 border border-[#29252E]/10 p-5 hover:bg-white transition flex items-center justify-between gap-4 min-h-[72px]"
+            >
+              <div className="flex items-start gap-3.5">
+                <span className="p-2.5 rounded-2xl bg-[#B9D9F5]/65 text-[#29252E]">
+                  <Sparkles className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#29252E]">
+                    Crear espacio como organizador
+                  </p>
+                  <p className="text-xs text-[#29252E]/60 mt-0.5">
+                    Genera el contador inicial y el código privado para compartir
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[#29252E]/50 shrink-0" />
+            </motion.button>
+          </motion.div>
+        )}
+
+        {(stepKey === 'join' || stepKey === 'join-confirm') && (
+          <motion.div
+            key={stepKey}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 sm:p-7 space-y-5"
           >
-            <div className="flex items-start gap-3.5">
-              <span className="p-2.5 rounded-2xl bg-[#B9D9F5]/65 text-[#29252E]">
-                <Sparkles className="w-5 h-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-[#29252E]">
-                  Crear espacio como organizador
-                </p>
-                <p className="text-xs text-[#29252E]/60 mt-0.5">
-                  Genera el contador inicial y el código privado para compartir
-                </p>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#29252E]/50 shrink-0" />
-          </button>
-        </div>
-      )}
-
-      {mode === 'join' && (
-        <div className="rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 sm:p-7 space-y-5">
           {!foundLink ? (
             <form onSubmit={(e) => void handleSearchCode(e)} className="space-y-4">
               <div>
@@ -262,14 +287,19 @@ export const PairingPage: React.FC<PairingPageProps> = ({
               </div>
             </div>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
 
-      {mode === 'create' && (
-        <form
-          onSubmit={(e) => void handleCreateOrganizerSpace(e)}
-          className="rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 sm:p-7 space-y-4"
-        >
+        {stepKey === 'create' && (
+          <motion.form
+            key="create"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            onSubmit={(e) => void handleCreateOrganizerSpace(e)}
+            className="rounded-3xl bg-white/80 border border-[#29252E]/10 p-6 sm:p-7 space-y-4"
+          >
           <p className="font-editorial text-2xl font-semibold text-[#29252E]">
             Espacio del organizador
           </p>
@@ -313,8 +343,9 @@ export const PairingPage: React.FC<PairingPageProps> = ({
               {loading ? 'Creando…' : 'Crear espacio'}
             </button>
           </div>
-        </form>
-      )}
+          </motion.form>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

@@ -380,10 +380,16 @@ service cloud.firestore {
             )
           )
           ||
-          // Action C: Organizer configures counter startTimestamp or context note
+          // Action C: Organizer configures counter startTimestamp/contextNote, or either partner updates exact counter startTimestamp
           (
             existing().organizerId == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly(['startTimestamp', 'contextNote', 'updatedAt'])
+          )
+          ||
+          (
+            (existing().organizerId == request.auth.uid || existing().invitedUserId == request.auth.uid)
+            && (!('archived' in existing()) || existing().archived == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['startTimestamp', 'updatedAt'])
           )
           ||
           // Action D: Organizer marks final digital letter as sent (requires accepted invitation + sent plan)

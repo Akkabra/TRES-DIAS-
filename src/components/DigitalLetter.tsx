@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Calendar, CheckCircle2, Clock, MapPin, Navigation, Utensils } from 'lucide-react';
 import type { Invitation, Plan, PlanFormValues } from '../types';
 import { formatReadableDate } from '../utils/timeUtils';
@@ -29,7 +30,12 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
   markingCompleted = false,
 }) => {
   return (
-    <article className="max-w-lg mx-auto my-2 rounded-3xl bg-[#F7F4EF] border border-[#29252E]/12 shadow-[0_12px_40px_-16px_rgba(41,37,46,0.12)] overflow-hidden">
+    <motion.article
+      initial={{ opacity: 0, y: 16, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+      className="max-w-lg mx-auto my-2 rounded-3xl bg-[#F7F4EF] border border-[#29252E]/12 shadow-[0_12px_40px_-16px_rgba(41,37,46,0.12)] overflow-hidden"
+    >
       <div className="h-2 w-full flex">
         <div className="flex-1 bg-[#F8E8A8]" />
         <div className="flex-1 bg-[#B9D9F5]" />
@@ -154,18 +160,19 @@ export const DigitalLetter: React.FC<DigitalLetterProps> = ({
           )}
 
           {!dateCompletedAt && isSent && canMarkDateCompleted && onMarkDateCompleted && (
-            <button
+            <motion.button
               type="button"
               disabled={markingCompleted}
+              whileTap={{ scale: 0.96 }}
               onClick={() => void onMarkDateCompleted()}
               className="mt-5 px-5 py-2.5 rounded-full bg-[#F8E8A8] hover:brightness-95 text-xs font-semibold text-[#29252E] transition min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{markingCompleted ? 'Guardando…' : 'Ya tuvimos nuestra cita'}</span>
-            </button>
+            </motion.button>
           )}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 };
